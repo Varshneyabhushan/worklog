@@ -12,6 +12,11 @@ it. Assigning is the trigger: an agent that has to be nudged by hand is half the
 
 ## Vision
 
+**The end goal: work is moving tasks between statuses.** The user assigns a task to an agent;
+the agent answers back on the task; the user replies; the agent carries on, and in the end
+raises a PR, which the user answers too. The user's whole job is reading, replying, and
+deciding where a task goes next.
+
 - **Anyone who acts is an actor** with a `type` and a `name`: the user (`user`/`self`), the
   system's routines (`system`/`routine`), and agents (`claude`/`<name>`, `codex`/`<name>`). The
   type is the engine that drives an agent, and picks its icon.
@@ -21,8 +26,15 @@ it. Assigning is the trigger: an agent that has to be nudged by hand is half the
   Both the user and agents comment. Today's remarks become comments.
 - **A runner turns an assignment into a run**: it starts the agent, takes its final message,
   posts it as the agent's comment, moves the task to review and hands it back to the user.
-- **Later**, the morning routine becomes an agent the runner starts on a schedule, and who wrote
-  something comes from the connection rather than from the model.
+- **The task's comments are the conversation.** A run is one turn, so an agent that needs
+  something ends its turn with the question; the task waits on the user; the user's reply,
+  posted while the task is still the agent's, resumes the same session with full context. Each
+  comment names its session, so the user can instead open it in their own Claude Code or Codex
+  and talk directly — and anything posted from that takeover is the user's, since they are
+  driving it.
+- **Routines stay conversations in chat** for now: the user starts the morning and wind-down
+  routines and answers them as they go. Whether a routine becomes an agent, and where its
+  conversation would live (the day, most likely), is still to be explored.
 
 ## Non-goals and anti-goals
 
@@ -46,7 +58,8 @@ it. Assigning is the trigger: an agent that has to be nudged by hand is half the
   `--output-format json` returns `result` and `session_id`, and `--resume <id>` reopens the run.
   `--mcp-config` / `--strict-mcp-config` set the MCP servers the run sees. In `-p`, a tool call
   that needs approval is denied. That `--agent` and `-p` combine is to be confirmed on this
-  machine.
+  machine, as is whether Claude Desktop lists sessions started with `-p` (`--continue` skips
+  them; `--resume <id>` opens them).
 
 **Codex agents** ([subagents](https://learn.chatgpt.com/codex/agent-configuration/subagents),
 [non-interactive](https://learn.chatgpt.com/codex/non-interactive-mode)):
@@ -103,20 +116,37 @@ A worker in the service watches for a task being assigned to an agent:
 
 One run per task at a time; the run's start and end are events on the task.
 
-### Phase 4 — The runner, for Codex agents
+### Phase 4 — Conversations with an agent
+
+1. An agent that needs something from the user ends its turn with the question. The runner
+   posts it as the agent's comment and the task **waits on the user**, still assigned to the
+   agent, instead of going to review.
+2. A comment the user posts on a task assigned to an agent is a reply: the runner resumes the
+   agent's session (`claude -p --resume <session>`) with it, plus any other comments posted since
+   the last turn, and posts the answer.
+3. When the agent says it is finished, the task goes to review and back to the user, as in
+   phase 3.
+4. Each agent comment shows the command to open its session directly. A session the user
+   resumes themselves writes as the user.
+
+### Phase 5 — The runner, for Codex agents
 
 `codex exec` with the agent's `developer_instructions` and `model` taken from its TOML, the
-worklog connected read-only, `-o` for the final message. Otherwise as phase 3.
+worklog connected read-only, `-o` for the final message, `codex exec resume` for replies.
+Otherwise as phases 3 and 4.
 
-### Phase 5 — The routine as an agent
+### To explore — routines as agents
 
-The morning routine becomes an agent the runner starts on a schedule, with a write connection
-that names it. Every connection then says who it is — the user's own sessions are `user/self`,
-runner connections are their agent — and `by` leaves the MCP tools.
+Routines are conversations the user drives in chat, and stay so. Open: whether the unattended
+parts (the pipeline check) become an agent the runner starts on a schedule, where such a
+routine's conversation lives (the day, most likely), and whether every connection then says who
+it is — the user's own sessions `user/self`, runner connections their agent — so that `by`
+leaves the MCP tools.
 
 ### Later
 
-Work sessions and claims on a task; several agents on one task.
+An agent that carries a task through to a PR, which the user answers on the task; work sessions
+and claims on a task; several agents on one task.
 
 ## Left to the builder
 
