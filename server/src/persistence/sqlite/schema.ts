@@ -98,4 +98,17 @@ export const MIGRATIONS: readonly string[] = [
    `
    ALTER TABLE updates ADD COLUMN in_summary INTEGER NOT NULL DEFAULT 1;
    `,
+   `
+   ALTER TABLE updates ADD COLUMN kind TEXT NOT NULL DEFAULT 'update'
+      CHECK (kind IN ('update', 'comment'));
+   UPDATE updates SET kind = 'comment' WHERE in_summary = 0;
+   ALTER TABLE updates DROP COLUMN in_summary;
+   UPDATE task_events
+      SET data = json_object(
+         'kind', 'update_kind_changed',
+         'updateId', json_extract(data, '$.updateId'),
+         'to', CASE json_extract(data, '$.inSummary') WHEN 1 THEN 'update' ELSE 'comment' END
+      )
+      WHERE json_extract(data, '$.kind') = 'update_summary_changed';
+   `,
 ];

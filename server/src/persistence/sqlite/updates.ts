@@ -1,4 +1,4 @@
-import { Update, type UpdateAuthor } from "../../entities/update";
+import { Update, type UpdateAuthor, type UpdateKind } from "../../entities/update";
 import type { NewUpdate, UpdateRepository } from "../../services/update/models";
 import type { Db } from "./database";
 
@@ -8,7 +8,7 @@ interface UpdateRow {
    body: string;
    by: UpdateAuthor;
    at: string;
-   in_summary: number;
+   kind: UpdateKind;
 }
 
 export default class SqliteUpdateRepository implements UpdateRepository {
@@ -16,14 +16,8 @@ export default class SqliteUpdateRepository implements UpdateRepository {
 
    add(update: NewUpdate): Update {
       const { lastInsertRowid } = this.db
-         .prepare("INSERT INTO updates (task_id, body, by, at, in_summary) VALUES (?, ?, ?, ?, ?)")
-         .run(
-            update.taskId,
-            update.body,
-            update.by,
-            update.at.toISOString(),
-            update.inSummary ? 1 : 0,
-         );
+         .prepare("INSERT INTO updates (task_id, body, by, at, kind) VALUES (?, ?, ?, ?, ?)")
+         .run(update.taskId, update.body, update.by, update.at.toISOString(), update.kind);
       return this.getById(Number(lastInsertRowid)) as Update;
    }
 
@@ -49,8 +43,8 @@ export default class SqliteUpdateRepository implements UpdateRepository {
 
    save(update: Update): Update {
       this.db
-         .prepare("UPDATE updates SET task_id = ?, body = ?, in_summary = ? WHERE id = ?")
-         .run(update.taskId, update.body, update.inSummary ? 1 : 0, update.id);
+         .prepare("UPDATE updates SET task_id = ?, body = ?, kind = ? WHERE id = ?")
+         .run(update.taskId, update.body, update.kind, update.id);
       return this.getById(update.id) as Update;
    }
 
@@ -66,6 +60,6 @@ function toUpdate(row: UpdateRow): Update {
       body: row.body,
       by: row.by,
       at: new Date(row.at),
-      inSummary: row.in_summary === 1,
+      kind: row.kind,
    });
 }

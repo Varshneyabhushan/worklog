@@ -14,7 +14,7 @@ export default class EditUpdateUseCase {
    ) {}
 
    async execute(input: unknown): Promise<Update> {
-      const { id, body, inSummary, by } = parseInput(
+      const { id, body, kind, by } = parseInput(
          EditUpdateSchema,
          input,
          InvalidEditUpdateInputError,
@@ -31,11 +31,11 @@ export default class EditUpdateUseCase {
          );
          update = after;
       }
-      if (inSummary !== undefined && inSummary !== update.inSummary) {
-         update = this.updates.setInSummary(id, inSummary).after;
+      if (kind !== undefined && kind !== update.kind) {
+         update = this.updates.setKind(id, kind).after;
          this.tasks.record(
             update.taskId,
-            { kind: "update_summary_changed", updateId: id, inSummary },
+            { kind: "update_kind_changed", updateId: id, to: kind },
             now,
             by,
          );

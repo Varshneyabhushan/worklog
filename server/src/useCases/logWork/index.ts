@@ -36,7 +36,7 @@ export default class LogWorkUseCase {
          now,
          by,
       );
-      const update = this.updates.add(created.id, body, by, now);
+      const update = this.updates.add(created.id, body, by, now, "update");
       const task = this.tasks.record(
          created.id,
          { kind: "update_added", updateId: update.id },

@@ -24,7 +24,7 @@ export default class DecideReviewUseCase {
 
       const now = this.ctx.clock.now();
       if (comment !== undefined && comment.trim() !== "") {
-         const update = this.updates.add(id, comment, "self", now);
+         const update = this.updates.add(id, comment, "self", now, "update");
          this.tasks.record(id, { kind: "update_added", updateId: update.id }, now, "self");
       }
       const task = this.tasks.move(id, decision, now, "self");

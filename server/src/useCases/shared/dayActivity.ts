@@ -12,7 +12,7 @@ export interface DayActivity {
    /** Tasks done that day, tasks updated that day, and every task currently picked or in review. */
    tasks: Task[];
    doneIds: Set<string>;
-   /** Every update posted that day, remarks included. */
+   /** Every update posted that day, comments included. */
    updates: Update[];
    /** The updates that go into the Summary, by task. */
    updatesByTask: Map<string, Update[]>;
@@ -35,7 +35,7 @@ export function gatherDay(
    const current = services.tasks.list({ statuses: ["picked", "in_review"] });
 
    const updatesByTask = new Map<string, Update[]>();
-   for (const update of updates.filter((update) => update.inSummary)) {
+   for (const update of updates.filter((update) => update.kind === "update")) {
       updatesByTask.set(update.taskId, [...(updatesByTask.get(update.taskId) ?? []), update]);
    }
 

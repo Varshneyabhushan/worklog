@@ -2,6 +2,9 @@ export * from "./errors";
 
 export const UPDATE_AUTHORS = ["self", "routine"] as const;
 export type UpdateAuthor = (typeof UPDATE_AUTHORS)[number];
+/** An update counts towards the day's Summary; a comment is a note on the task that does not. */
+export const UPDATE_KINDS = ["update", "comment"] as const;
+export type UpdateKind = (typeof UPDATE_KINDS)[number];
 
 export interface UpdateProps {
    id: number;
@@ -9,8 +12,7 @@ export interface UpdateProps {
    body: string;
    by: UpdateAuthor;
    at: Date;
-   /** False for a remark: kept on the task, left out of the day's Summary. */
-   inSummary: boolean;
+   kind: UpdateKind;
 }
 
 export interface Update extends Readonly<UpdateProps> {}

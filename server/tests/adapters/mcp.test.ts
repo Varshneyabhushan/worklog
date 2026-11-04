@@ -111,6 +111,17 @@ describe("MCP adapter", () => {
       expect(JSON.parse(text(today)).backlogCount).toBe(1);
    });
 
+   it("posts a comment through add_comment, and an update through add_update", async () => {
+      const client = await connect();
+      await client.callTool({ name: "create_task", arguments: TASK });
+      const args = { taskId: "W-1", body: "Asked Priyanka for the scope." };
+
+      const comment = await client.callTool({ name: "add_comment", arguments: args });
+      const update = await client.callTool({ name: "add_update", arguments: args });
+      expect(JSON.parse(text(comment)).kind).toBe("comment");
+      expect(JSON.parse(text(update)).kind).toBe("update");
+   });
+
    it("accepts arguments the SDK has already parsed, such as a meeting's instants", async () => {
       const client = await connect();
       const result = await client.callTool({

@@ -63,7 +63,7 @@ connection, so the service cannot tell them apart; only the label the skill asks
 
 ## Phases
 
-### Phase 1 — Comments
+### Phase 1 — Comments (built 04-11-2026)
 
 - An update is either an **update** (counts towards the Summary) or a **comment** (does not).
   This replaces `inSummary`; existing remarks become comments, and the history's

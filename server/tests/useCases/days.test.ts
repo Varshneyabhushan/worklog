@@ -65,13 +65,13 @@ describe("day use cases", () => {
       );
    });
 
-   it("leaves remarks out of the Summary and today's progress, but not out of the day", async () => {
+   it("leaves comments out of the Summary and today's progress, but not out of the day", async () => {
       const { useCases } = makeApp();
       await useCases.createTask.execute({ ...TASK, status: "picked", tags: ["evals"] });
       await useCases.createTask.execute({ ...TASK, status: "picked", tags: ["evals"] });
       await useCases.addUpdate.execute({ taskId: "W-1", body: "Fixed the judge." });
-      await useCases.addUpdate.execute({ taskId: "W-1", body: "Run 12 red.", inSummary: false });
-      await useCases.addUpdate.execute({ taskId: "W-2", body: "Run 13 red.", inSummary: false });
+      await useCases.addUpdate.execute({ taskId: "W-1", body: "Run 12 red.", kind: "comment" });
+      await useCases.addUpdate.execute({ taskId: "W-2", body: "Run 13 red.", kind: "comment" });
 
       const today = await useCases.getToday.execute({});
       expect(today.progress.updates.map((u) => [u.task.id, u.updates.length])).toEqual([
@@ -87,7 +87,7 @@ describe("day use cases", () => {
    it("leaves a task done without an update out of the Summary, but ticks it in the TODOs", async () => {
       const { useCases, files } = makeApp();
       await useCases.createTask.execute({ ...TASK, status: "picked", tags: ["worklog"] });
-      await useCases.addUpdate.execute({ taskId: "W-1", body: "Shipped.", inSummary: false });
+      await useCases.addUpdate.execute({ taskId: "W-1", body: "Shipped.", kind: "comment" });
       await useCases.moveTask.execute({ id: "W-1", status: "done" });
 
       const { day, path } = await useCases.signOffDay.execute({});

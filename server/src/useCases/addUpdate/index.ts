@@ -14,7 +14,7 @@ export default class AddUpdateUseCase {
    ) {}
 
    async execute(input: unknown): Promise<Update> {
-      const { taskId, body, by, inSummary } = parseInput(
+      const { taskId, body, by, kind } = parseInput(
          AddUpdateSchema,
          input,
          InvalidAddUpdateInputError,
@@ -22,7 +22,7 @@ export default class AddUpdateUseCase {
       this.tasks.get(taskId);
       const now = this.ctx.clock.now();
       // update first, history after: a crash between leaves an update missing only its history line
-      const update = this.updates.add(taskId, body, by, now, inSummary);
+      const update = this.updates.add(taskId, body, by, now, kind);
       this.tasks.record(taskId, { kind: "update_added", updateId: update.id }, now, by);
       this.ctx.changes.publish({ kind: "update", id: String(update.id) });
       return update;

@@ -1,4 +1,4 @@
-import { Update, type UpdateAuthor } from "../../entities/update";
+import { Update, type UpdateAuthor, type UpdateKind } from "../../entities/update";
 import { assertValidUpdate } from "../../entities/update/validation";
 import { UpdateNotFoundError } from "./errors";
 import type { UpdateRepository } from "./models";
@@ -13,8 +13,8 @@ export interface UpdateChange {
 export class UpdateService {
    constructor(private readonly repo: UpdateRepository) {}
 
-   add(taskId: string, body: string, by: UpdateAuthor, at: Date, inSummary = true): Update {
-      const update = { taskId, body, by, at, inSummary };
+   add(taskId: string, body: string, by: UpdateAuthor, at: Date, kind: UpdateKind): Update {
+      const update = { taskId, body, by, at, kind };
       assertValidUpdate({ id: 0, ...update });
       return this.repo.add(update);
    }
@@ -29,8 +29,8 @@ export class UpdateService {
       return this.replace(id, { body });
    }
 
-   setInSummary(id: number, inSummary: boolean): UpdateChange {
-      return this.replace(id, { inSummary });
+   setKind(id: number, kind: UpdateKind): UpdateChange {
+      return this.replace(id, { kind });
    }
 
    move(id: number, taskId: string): UpdateChange {
@@ -53,7 +53,7 @@ export class UpdateService {
 
    private replace(
       id: number,
-      changes: { body?: string; taskId?: string; inSummary?: boolean },
+      changes: { body?: string; taskId?: string; kind?: UpdateKind },
    ): UpdateChange {
       const before = this.get(id);
       const next = new Update({ ...before, ...changes });

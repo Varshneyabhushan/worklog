@@ -21,7 +21,7 @@ export default class ReopenTaskUseCase {
       );
       const now = this.ctx.clock.now();
       this.tasks.reopen(id, to, now, by);
-      const update = this.updates.add(id, reason, by, now);
+      const update = this.updates.add(id, reason, by, now, "update");
       const task = this.tasks.record(id, { kind: "update_added", updateId: update.id }, now, by);
       this.ctx.changes.publish({ kind: "task", id });
       return task;

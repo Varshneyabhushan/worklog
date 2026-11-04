@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { Logger } from "pino";
 import type { z } from "zod";
+import type { UpdateKind } from "../../entities/update";
 import { AddDayNoteSchema } from "../../useCases/addDayNote/schema";
 import { AddMeetingSchema } from "../../useCases/addMeeting/schema";
 import { AddUpdateSchema } from "../../useCases/addUpdate/schema";
@@ -43,6 +44,10 @@ interface ToolSpec {
    description: string;
    schema: z.ZodObject | null;
    useCase: Executable;
+}
+
+function withKind(useCase: Executable, kind: UpdateKind): Executable {
+   return { execute: (input) => useCase.execute({ ...(input as object), kind }) };
 }
 
 // decideReview is absent here: it is registered in app.ts, callable only from the worklog view.
@@ -124,14 +129,21 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "add_update",
          description:
-            "Add a progress update to a task. inSummary: false makes it a remark, kept on the task but out of the day's Summary.",
-         schema: AddUpdateSchema,
-         useCase: useCases.addUpdate,
+            "Add a progress update to a task: work done, which goes into the day's Summary.",
+         schema: AddUpdateSchema.omit({ kind: true }),
+         useCase: withKind(useCases.addUpdate, "update"),
+      },
+      {
+         name: "add_comment",
+         description:
+            "Comment on a task: a note kept on the task that is not work done, so it stays out of the day's Summary.",
+         schema: AddUpdateSchema.omit({ kind: true }),
+         useCase: withKind(useCases.addUpdate, "comment"),
       },
       {
          name: "edit_update",
          description:
-            "Replace an update's text, or move it in or out of the day's Summary with inSummary; the task's history keeps the old values.",
+            "Replace an update's or a comment's text, or turn one into the other with kind; the task's history keeps the old values.",
          schema: EditUpdateSchema,
          useCase: useCases.editUpdate,
       },

@@ -43,27 +43,27 @@ describe("update use cases", () => {
       );
    });
 
-   it("moves an update in and out of the Summary, recording each change", async () => {
+   it("turns a comment into an update and back, recording each change", async () => {
       const app = await withTwoTasks();
-      const remark = await app.useCases.addUpdate.execute({
+      const comment = await app.useCases.addUpdate.execute({
          taskId: "W-1",
          body: "Pipeline still red.",
          by: "routine",
-         inSummary: false,
+         kind: "comment",
       });
-      expect(remark.inSummary).toBe(false);
+      expect(comment.kind).toBe("comment");
 
-      const promoted = await app.useCases.editUpdate.execute({ id: remark.id, inSummary: true });
-      expect(promoted).toMatchObject({ inSummary: true, body: "Pipeline still red." });
+      const promoted = await app.useCases.editUpdate.execute({ id: comment.id, kind: "update" });
+      expect(promoted).toMatchObject({ kind: "update", body: "Pipeline still red." });
       expect(await lastEvent(app, "W-1")).toEqual({
-         kind: "update_summary_changed",
-         updateId: remark.id,
-         inSummary: true,
+         kind: "update_kind_changed",
+         updateId: comment.id,
+         to: "update",
       });
 
       const events = (await app.useCases.getTask.execute({ id: "W-1" })).task.events.length;
-      await app.useCases.editUpdate.execute({ id: remark.id, inSummary: true });
+      await app.useCases.editUpdate.execute({ id: comment.id, kind: "update" });
       expect((await app.useCases.getTask.execute({ id: "W-1" })).task.events).toHaveLength(events);
-      await expect(app.useCases.editUpdate.execute({ id: remark.id })).rejects.toThrow();
+      await expect(app.useCases.editUpdate.execute({ id: comment.id })).rejects.toThrow();
    });
 });

@@ -111,10 +111,11 @@ combinable with tags, status, assignee and a date range.
   are driving, Claude Code or Codex, counts as `self`.
 - `by: routine`: factual status lines written by a routine without approval.
 - A day's Summary is every update posted that day, `self` and `routine` alike; `by` is only a label.
-- A **remark** (`inSummary: false`) is an update kept out of the Summary and today's progress:
-  it stays on the task's timeline, in search and in `get_day`. It is for status nobody worked
-  for, such as a routine's red or green report. Updates default to the Summary, and an update
-  can be moved in or out of it later; each move is recorded on the task.
+- A **comment** is a note on a task that is not work done, kept out of the Summary and today's
+  progress: it stays on the task's timeline, in search and in `get_day`. It is for status
+  nobody worked for, such as a routine's red or green report, or anything you say is not for
+  the Summary. An update can be turned into a comment and back; each change is recorded on the
+  task.
 - An update belongs to the day it was posted, as in Linear. There is no backdating: an update
   remembered late is posted today, with a prefix in its body saying which day it is about
   (e.g. "(for 30-10) …").
@@ -125,7 +126,7 @@ combinable with tags, status, assignee and a date range.
 - `log_work` creates a task and its first update in one call, as `done` or `picked`, for
   unplanned work. It may be a sub-task of the task it came out of.
 - A task may be marked `done` with no update. It is ticked under the report's `# TODOs` but left
-  out of the Summary, which lists only tasks with an update that counts (remarks don't), and
+  out of the Summary, which lists only tasks with an update that counts (comments don't), and
   the night routine lists such tasks as gaps for you to fill or leave.
 
 ## 5. Days
@@ -180,7 +181,7 @@ entirely to the worklog skill. The service stores none of it.
   and stays unchanged:
   - `# TODOs`: the day's tasks as checkboxes, `- [x]` done that day, `- [ ]` still open, with
     `⌛` and wait length.
-  - `# Summary`: per first tag, each task with an update that day (remarks excluded) → those
+  - `# Summary`: per first tag, each task with an update that day (comments excluded) → those
     updates, ✓ on tasks done that day.
   - `# Notes`: the day notes.
 - Old day files stay as they are, a read-only archive. Every generated report starts with a
