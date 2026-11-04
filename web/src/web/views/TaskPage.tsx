@@ -3,7 +3,13 @@ import { useState, type ReactNode } from "react";
 import { chip, localDate, localTime, shortDate, STATUS_LABELS } from "../../shared/format";
 import { Markdown } from "../../shared/markdown";
 import { TaskCard } from "../../shared/TaskCard";
-import { PRIORITIES, type Priority, type Task, type TaskStatus } from "../../shared/types";
+import {
+   PRIORITIES,
+   type Priority,
+   type Task,
+   type TaskStatus,
+   type Update,
+} from "../../shared/types";
 import { useAction } from "../actions";
 import { api, type TaskPatch } from "../api";
 import { timeline } from "../history";
@@ -118,20 +124,25 @@ export function TaskPage({ id }: { id: string }) {
                         {entry.kind === "event" ? (
                            <span className="muted">{entry.text}</span>
                         ) : (
-                           <div className={entry.update.inSummary ? undefined : "remark"}>
+                           <div className={entry.update.kind}>
                               <Markdown text={entry.update.body} />
-                              {!entry.update.inSummary && <span className="badge">remark</span>}
+                              {entry.update.kind === "comment" && (
+                                 <span className="badge">comment</span>
+                              )}
                               <button
                                  className="quiet"
                                  onClick={() =>
                                     act(() =>
-                                       api.setInSummary(entry.update.id, !entry.update.inSummary),
+                                       api.setKind(
+                                          entry.update.id,
+                                          entry.update.kind === "update" ? "comment" : "update",
+                                       ),
                                     )
                                  }
                               >
-                                 {entry.update.inSummary
-                                    ? "Make it a remark"
-                                    : "Put in the Summary"}
+                                 {entry.update.kind === "update"
+                                    ? "Make it a comment"
+                                    : "Make it an update"}
                               </button>
                            </div>
                         )}
@@ -139,10 +150,10 @@ export function TaskPage({ id }: { id: string }) {
                   ))}
                </ol>
                <AddUpdate
-                  onAdd={(body, inSummary) =>
+                  onAdd={(body, kind) =>
                      act(
-                        () => api.addUpdate(task.id, body, inSummary),
-                        inSummary ? "Update posted" : "Remark posted",
+                        () => api.addUpdate(task.id, body, kind),
+                        kind === "update" ? "Update posted" : "Comment posted",
                      )
                   }
                />
@@ -251,26 +262,26 @@ function Description({ task, onSave }: { task: Task; onSave: (text: string) => P
    );
 }
 
-function AddUpdate({ onAdd }: { onAdd: (body: string, inSummary: boolean) => Promise<boolean> }) {
+function AddUpdate({ onAdd }: { onAdd: (body: string, kind: Update["kind"]) => Promise<boolean> }) {
    const [body, setBody] = useState("");
-   const [inSummary, setInSummary] = useState(true);
+   const [kind, setKind] = useState<Update["kind"]>("update");
    return (
       <form
          className="add-update"
          onSubmit={async (event) => {
             event.preventDefault();
-            if (await onAdd(body.trim(), inSummary)) {
+            if (await onAdd(body.trim(), kind)) {
                setBody("");
-               setInSummary(true);
+               setKind("update");
             }
          }}
       >
          <textarea
             rows={3}
             placeholder={
-               inSummary
+               kind === "update"
                   ? "What changed? It goes into today's Summary."
-                  : "A remark for this task only."
+                  : "A comment on this task, kept out of the Summary."
             }
             value={body}
             onChange={(event) => setBody(event.target.value)}
@@ -279,13 +290,13 @@ function AddUpdate({ onAdd }: { onAdd: (body: string, inSummary: boolean) => Pro
          <label className="toggle">
             <input
                type="checkbox"
-               checked={!inSummary}
-               onChange={(event) => setInSummary(!event.target.checked)}
+               checked={kind === "comment"}
+               onChange={(event) => setKind(event.target.checked ? "comment" : "update")}
             />
-            Remark: keep it out of the Summary
+            Comment: keep it out of the Summary
          </label>
          <button type="submit" className="primary" disabled={body.trim() === ""}>
-            Post update
+            {kind === "update" ? "Post update" : "Post comment"}
          </button>
       </form>
    );

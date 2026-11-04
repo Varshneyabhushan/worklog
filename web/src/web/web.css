@@ -269,7 +269,7 @@ button.quiet {
    margin-top: 0;
 }
 
-.remark {
+.comment {
    color: var(--ink-soft);
    border-left: 2px dotted var(--ink-soft);
    padding-left: 0.6rem;

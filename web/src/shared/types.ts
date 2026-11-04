@@ -55,7 +55,7 @@ export interface Update {
    body: string;
    by: string;
    at: string;
-   inSummary: boolean;
+   kind: "update" | "comment";
 }
 
 export interface TaskDetail {

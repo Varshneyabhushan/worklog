@@ -1,4 +1,13 @@
-import type { Day, DayView, SearchHit, Task, TaskDetail, TaskStatus, Today } from "../shared/types";
+import type {
+   Day,
+   DayView,
+   SearchHit,
+   Task,
+   TaskDetail,
+   TaskStatus,
+   Today,
+   Update,
+} from "../shared/types";
 
 export class ApiError extends Error {
    constructor(
@@ -42,10 +51,10 @@ export const api = {
    reopen: (id: string, to: "picked" | "backlog", reason: string) =>
       call<Task>("POST", `/api/tasks/${id}/reopen`, { to, reason }),
    undo: (id: string) => call<Task>("POST", `/api/tasks/${id}/undo`, {}),
-   addUpdate: (id: string, body: string, inSummary: boolean) =>
-      call("POST", `/api/tasks/${id}/updates`, { body, inSummary }),
-   setInSummary: (updateId: number, inSummary: boolean) =>
-      call("PATCH", `/api/updates/${updateId}`, { inSummary }),
+   addUpdate: (id: string, body: string, kind: Update["kind"]) =>
+      call("POST", `/api/tasks/${id}/updates`, { body, kind }),
+   setKind: (updateId: number, kind: Update["kind"]) =>
+      call("PATCH", `/api/updates/${updateId}`, { kind }),
    days: (before?: string) =>
       call<Day[]>("GET", `/api/days?limit=30${before ? `&before=${before}` : ""}`),
    day: (date: string) => call<DayView>("GET", `/api/days/${date}`),
