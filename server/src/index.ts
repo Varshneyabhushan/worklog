@@ -46,6 +46,7 @@ function main() {
          app: {
             htmlPath: path.join(webDir, "mcp", "mcp-app.html"),
             reviewKey: crypto.randomBytes(16).toString("hex"),
+            boardUrl: `http://${config.host}:${config.port}/`,
          },
       }),
       staticDir: fs.existsSync(webDir) ? webDir : null,

@@ -35,6 +35,8 @@ Gotchas:
   `systemctl --user restart worklog`** (or `./deploy/install.sh`). Check against the restarted
   service, never against data you can't restore. A `web/` build is picked up without a restart,
   but the service serves `web/dist` only if it existed at startup.
+- The Claude app caches the MCP view by its URI and keeps the tool list until it is restarted:
+  after a `web/` build, quit Claude fully before checking the view.
 - The service has no authentication. It binds to loopback, and the MCP SDK's Host check refuses
   requests whose `Host` isn't loopback (DNS rebinding).
 - `deploy/install.sh` bakes the absolute `node` path into the unit, because nvm's node is not on

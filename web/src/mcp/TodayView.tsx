@@ -8,15 +8,28 @@ import type { Task, Today } from "../shared/types";
 interface ToolResult {
    isError?: boolean;
    content?: { type: string; text?: string }[];
-   structuredContent?: unknown;
+   _meta?: Record<string, unknown>;
 }
 
 function textOf(result: ToolResult): string {
    return result.content?.find((part) => part.type === "text")?.text ?? "";
 }
 
-const reviewKey =
-   document.querySelector<HTMLMetaElement>('meta[name="worklog-review-key"]')?.content ?? "";
+const metaContent = (name: string) =>
+   document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? "";
+const reviewKey = metaContent("worklog-review-key");
+const boardUrl = metaContent("worklog-board-url");
+
+const todayOf = (result: ToolResult) => result._meta?.["worklog/today"] as Today | undefined;
+
+async function call(app: App, name: string, args: Record<string, unknown>): Promise<ToolResult> {
+   try {
+      return (await app.callServerTool({ name, arguments: args })) as ToolResult;
+   } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      return { isError: true, content: [{ type: "text", text: `${name} failed: ${reason}` }] };
+   }
+}
 
 export function TodayView() {
    const [today, setToday] = useState<Today | null>(null);
@@ -31,13 +44,15 @@ export function TodayView() {
    useHostStyles(app);
 
    function show(result: ToolResult) {
+      const shown = todayOf(result);
       if (result.isError) return setError(textOf(result));
+      if (!shown) return setError("Claude passed the view no worklog data.");
       setError(null);
-      setToday(result.structuredContent as Today);
+      setToday(shown);
    }
 
    async function refresh(current: App) {
-      show((await current.callServerTool({ name: "show_today", arguments: {} })) as ToolResult);
+      show(await call(current, "show_today", {}));
    }
 
    if (connectError)
@@ -46,6 +61,8 @@ export function TodayView() {
 
    const now = new Date();
    const openLink = (url: string) => void app.openLink({ url });
+   // The Desktop Code tab offers views no serverTools: a call from the view fails there.
+   const canCall = Boolean(app.getHostCapabilities()?.serverTools);
    const card = (task: Task, actions?: ReactNode) => (
       <TaskCard key={task.id} task={task} today={today.date} now={now} onLink={openLink}>
          {actions}
@@ -56,9 +73,11 @@ export function TodayView() {
       <div className="today">
          <header className="today-head">
             <h1>{longDay(today.date)}</h1>
-            <button className="quiet" onClick={() => void refresh(app)}>
-               Refresh
-            </button>
+            {canCall && (
+               <button className="quiet" onClick={() => void refresh(app)}>
+                  Refresh
+               </button>
+            )}
          </header>
          {error && <p className="banner">{error}</p>}
          {today.unsignedDays.length > 0 && (
@@ -91,17 +110,28 @@ export function TodayView() {
                   {today.forReview.map((task) =>
                      card(
                         task,
-                        <ReviewActions
-                           task={task}
-                           onDecide={async (decision, comment) => {
-                              const result = (await app.callServerTool({
-                                 name: "decide_review",
-                                 arguments: { id: task.id, decision, comment, key: reviewKey },
-                              })) as ToolResult;
-                              if (result.isError) return setError(textOf(result));
-                              await refresh(app);
-                           }}
-                        />,
+                        canCall ? (
+                           <ReviewActions
+                              task={task}
+                              onDecide={async (decision, comment) => {
+                                 const result = await call(app, "decide_review", {
+                                    id: task.id,
+                                    decision,
+                                    comment,
+                                    key: reviewKey,
+                                 });
+                                 if (result.isError) return setError(textOf(result));
+                                 await refresh(app);
+                              }}
+                           />
+                        ) : (
+                           <button
+                              className="quiet"
+                              onClick={() => openLink(`${boardUrl}#/tasks/${task.id}`)}
+                           >
+                              Decide on the board ↗
+                           </button>
+                        ),
                      ),
                   )}
                </div>

@@ -225,6 +225,9 @@ marked app-only and also requires a key the service writes into the view's HTML,
 without MCP Apps, which lists every tool, still cannot call it. Whether `/today` stays a separate
 pane or becomes this MCP App is decided once the Code tab is seen rendering it (see §11).
 
+`show_today` tells the model one line of counts and hands the view today in the result's
+`_meta`; the view's URI carries a hash of its HTML (D14).
+
 ## 10. Migration
 
 Done 03-11-2026 with `src/importHistory.ts`: every day file, not just the open items.
@@ -251,8 +254,9 @@ Done 03-11-2026 with `src/importHistory.ts`: every day file, not just the open i
 
 ## 11. To verify at build time
 
-- MCP Apps: that the Desktop Code tab renders the `show_today` view and hides `decide_review`
-  from the model.
+- MCP Apps: verified 04-11-2026 that the Desktop Code tab renders the `show_today` view and
+  hides `decide_review` from the model. It offers views no `serverTools`, so there the view
+  sends review decisions to the board (D14).
 - Codex: that it can connect to an HTTP MCP server, not only one it launches itself.
 - WSL: whether WSL stays up with no terminal open; if it idles out, a Windows login task
   that starts it.

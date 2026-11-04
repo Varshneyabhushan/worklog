@@ -6,11 +6,20 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import pino from "pino";
 import { describe, expect, it } from "vitest";
 import { createMcpServer } from "../../src/adapters/mcp";
-import { REVIEW_KEY_PLACEHOLDER, TODAY_VIEW_URI } from "../../src/adapters/mcp/app";
+import {
+   BOARD_URL_PLACEHOLDER,
+   REVIEW_KEY_PLACEHOLDER,
+   TODAY_META_KEY,
+   TODAY_VIEW_URI,
+   todayViewUri,
+} from "../../src/adapters/mcp/app";
 import { TASK, makeApp } from "../fakes/app";
 
 const viewHtml = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "worklog-view-")), "app.html");
-fs.writeFileSync(viewHtml, `<meta name="review-key" content="${REVIEW_KEY_PLACEHOLDER}">`);
+fs.writeFileSync(
+   viewHtml,
+   `<meta content="${REVIEW_KEY_PLACEHOLDER}"><meta content="${BOARD_URL_PLACEHOLDER}">`,
+);
 
 async function connect(htmlPath = viewHtml) {
    const { useCases } = makeApp();
@@ -18,7 +27,7 @@ async function connect(htmlPath = viewHtml) {
       useCases,
       logger: pino({ level: "silent" }),
       version: "test",
-      app: { htmlPath, reviewKey: "k1" },
+      app: { htmlPath, reviewKey: "k1", boardUrl: "http://board/" },
    });
    const client = new Client({ name: "test", version: "test" });
    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
@@ -43,23 +52,29 @@ describe("MCP adapter", () => {
       });
    });
 
-   it("links show_today to the view, served with the review key written in", async () => {
+   it("links show_today to a view URI that changes with each build, served with the key and board", async () => {
       const client = await connect();
       const show = (await client.listTools()).tools.find((tool) => tool.name === "show_today");
-      expect(show?._meta?.ui).toEqual({ resourceUri: TODAY_VIEW_URI });
+      const uri = (show?._meta?.ui as { resourceUri: string }).resourceUri;
+      expect(uri).toMatch(/^ui:\/\/worklog\/today-[0-9a-f]{12}\.html$/);
+      expect((await client.listResources()).resources.map((r) => r.uri)).toContain(uri);
 
-      const view = await client.readResource({ uri: TODAY_VIEW_URI });
-      expect(view.contents[0]).toMatchObject({ mimeType: "text/html;profile=mcp-app" });
-      expect((view.contents[0] as { text: string }).text).toContain('content="k1"');
+      for (const asked of [uri, TODAY_VIEW_URI, todayViewUri("0123456789ab")]) {
+         const view = await client.readResource({ uri: asked });
+         expect(view.contents[0]).toMatchObject({ mimeType: "text/html;profile=mcp-app" });
+         expect((view.contents[0] as { text: string }).text).toContain('content="k1"');
+         expect((view.contents[0] as { text: string }).text).toContain('content="http://board/"');
+      }
    });
 
-   it("hands the view today's data and the model a one-line gist", async () => {
+   it("answers show_today with a gist for the model and today in _meta for the view", async () => {
       const client = await connect();
       await client.callTool({ name: "create_task", arguments: TASK });
 
       const shown = await client.callTool({ name: "show_today", arguments: {} });
       expect(text(shown)).toMatch(/^Showing the worklog for .*1 in the backlog/);
-      expect(shown.structuredContent).toMatchObject({ backlogCount: 1, forReview: [] });
+      expect(shown.structuredContent).toBeUndefined();
+      expect(shown._meta?.[TODAY_META_KEY]).toMatchObject({ backlogCount: 1, forReview: [] });
    });
 
    it("leaves the view out until it is built", async () => {

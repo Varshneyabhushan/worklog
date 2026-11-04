@@ -145,7 +145,7 @@ overwrote `02-11-2026.md`; restored from git. Rebuild and restart before any liv
 
 **Choice:** React and Vite in `web/`, with two builds: the board in `web/dist`, served by the
 service at `/`, and the MCP view as one inlined HTML file in `web/dist/mcp`, which the MCP
-adapter serves as `ui://worklog/today.html`. They share the types, the task card and the
+adapter serves under a `ui://worklog/` URI (D14). They share the types, the task card and the
 styles. Plain CSS with custom properties; native drag and drop; a hash router.
 
 **Why:** an MCP host loads a view from a single HTML document and the view reaches the service
@@ -174,8 +174,27 @@ which would duplicate the update's history, editing and moving for one boolean.
 
 ---
 
+## D14 — The view's data rides in `_meta`, under a URI per build
+
+**Choice:** `show_today` returns one line of counts in `content` and today in
+`_meta["worklog/today"]`, with no `structuredContent`. Its view URI is
+`ui://worklog/today-<hash>.html`, the hash taken from the view's HTML; the bare URI and any
+older hash still serve the current view.
+
+**Why:** checked in the Desktop Code tab on 04-11-2026. Claude Code gives the model
+`structuredContent` in place of `content` (documented, anthropics/claude-code#86032) and gives
+the view none of it (#103809); `_meta` reached the view and not the model. The host caches a
+view by its URI, through restarts of the app, and offers views no `serverTools`: a call from
+the view fails with "IPC not available for MCP tool call". Where that is so, the view hides
+Refresh and, in place of the review buttons, links each task to its page on the board.
+
+**Rejected:** the full result as JSON text, which put every task's history in the model's
+context on each call; `structuredContent`, for the reasons above; the view calling `get_today`
+on load, which hangs where the host offers no `serverTools`.
+
+---
+
 ## Open decisions / TODO
 
-- Verify that the Claude Desktop Code tab renders the `show_today` view and keeps
-  `decide_review` from the model, and that Codex connects to HTTP MCP.
+- Verify that Codex connects to HTTP MCP.
 - Whether WSL stays up with no terminal open; if not, a Windows login task that starts it.
