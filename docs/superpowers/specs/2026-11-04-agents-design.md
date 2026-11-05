@@ -87,7 +87,7 @@ connection, so the service cannot tell them apart; only the label the skill asks
   today.
 - `docs/requirements.md` and `docs/DECISIONS.md` (D13) say comment where they say remark.
 
-### Phase 2 — Actors and discovery
+### Phase 2 — Actors and discovery (built 04-11-2026)
 
 - Wherever the worklog records who — a task's assignee, an event's and an update's `by` — it
   stores `{ type, name }`. `self` becomes `user/self`, `routine` becomes `system/routine`.

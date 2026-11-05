@@ -196,6 +196,22 @@ on load, which hangs where the host offers no `serverTools`.
 
 ---
 
+## D15 — Actors are a type and a name; agents are read from their engines' folders
+
+**Choice:** an assignee and every `by` are stored as `{ type, name }`: `user/self`,
+`system/routine`, `claude/<name>`, `codex/<name>`, in a `…_type` column beside the existing
+name. The agents a task can be assigned to are read from `~/.claude/agents/*.md` and
+`~/.codex/agents/*.toml` on every request, and nothing about them is stored but the actor.
+
+**Why:** the type is the engine that runs an agent and picks its icon, and a Claude and a Codex
+agent may share a name. The files are where agents are written and edited; a stored copy would
+drift. History keeps the name after an agent's file is gone.
+
+**Rejected:** a `type/name` string, which a clash or a parser would have to pick apart; an
+agents table synced from the folders; flagging a name clash instead of telling the two apart.
+
+---
+
 ## Open decisions / TODO
 
 - Verify that Codex connects to HTTP MCP.

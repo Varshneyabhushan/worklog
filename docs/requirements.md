@@ -47,7 +47,7 @@ wording, which only the skill's conversation can establish.
 | `tags` | zero or more, lowercase-hyphenated. The **first tag is the display group** in `/today`, the UI and the report; the rest are for search. No tag → group "Other". Existing tags are offered for reuse; rename / merge exist for clean-up |
 | `parent_id` | one level of sub-tasks only |
 | `links` | list of `{kind, url, label}`, kind ∈ `ticket` / `pr` / `slack` / `artifact` / `meeting` / `other`. The first link is primary. A `ticket` link gives the task its chip |
-| `assignee` | `self` or an **agent name** (e.g. `investigator`), not the tool it runs on. Free text for now, with existing names suggested |
+| `assignee` | you (`user/self`) or an **agent** (`{ type, name }`, e.g. `claude/fde-investigator`): one of the agents defined in `~/.claude/agents` or `~/.codex/agents` when it is assigned. The type is the engine that runs it |
 | `source_key` | optional, unique across **all** tasks: `linear:ABC-123`, `gh:org/repo#31`, `slack-todo:<permalink>`, `pipeline:<id>`. Set automatically from a ticket or PR link |
 | `imported_from` | source file path, for imported tasks |
 | `createdAt`, `pickedAt`, `doneAt`, `waitingSince` | not stored: read from the task's events |
@@ -111,6 +111,8 @@ combinable with tags, status, assignee and a date range.
   are driving, Claude Code or Codex, counts as `self`.
 - `by: routine`: factual status lines written by a routine without approval.
 - A day's Summary is every update posted that day, `self` and `routine` alike; `by` is only a label.
+- Who acted is stored as an **actor**, `{ type, name }`: `user/self`, `system/routine`, or an
+  agent (`claude/<name>`, `codex/<name>`). A client still writes `by: "self"` or `"routine"`.
 - A **comment** is a note on a task that is not work done, kept out of the Summary and today's
   progress: it stays on the task's timeline, in search and in `get_day`. It is for status
   nobody worked for, such as a routine's red or green report, or anything you say is not for
@@ -279,5 +281,4 @@ Done 03-11-2026 with `src/importHistory.ts`: every day file, not just the open i
 | Timesheet skill reading from the MCP | the report keeps its headings meanwhile |
 | The service starting agents on assignment | `assignee` + assignment events; a dispatcher subscribes later |
 | Work sessions and claims on a task | not modelled yet; updates are append-only, so concurrent writers cannot clobber each other |
-| Agent attribution on updates (`by: <agent>`) | `by` is already a field; new values only |
-| Actors / experts table | `assignee` values map onto its rows |
+| Agent attribution on updates (`by: <agent>`) | actors carry a type and a name; agents only need to be allowed as `by` |

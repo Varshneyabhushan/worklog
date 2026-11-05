@@ -71,6 +71,8 @@ Repo-specific notes:
 - **Update**: a progress note on one task, belonging to the day it was posted. Every update of a
   day goes into that day's Summary. A **comment** (`kind: "comment"`) is a note on a task that
   stays out of it.
+- **Actor**: who acts or is assigned, `{ type, name }`: `user/self`, `system/routine`, or an
+  agent (`claude/…`, `codex/…`) read from `~/.claude/agents` and `~/.codex/agents`.
 - **Day**: a calendar date in the configured time zone, owning its notes and, once signed off, its
   frozen Summary. Notes, unlike updates, may be added to an earlier day.
 - **Meeting**: a schedule entry with exact start and end instants; not a task.
