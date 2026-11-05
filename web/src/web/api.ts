@@ -8,6 +8,7 @@ import type {
    Today,
    Update,
 } from "../shared/types";
+import { withLegacyActors } from "../shared/legacyActors";
 
 export class ApiError extends Error {
    constructor(
@@ -31,7 +32,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
    if (!res.ok || json === null) {
       throw new ApiError(json?.error?.code ?? "HTTP_ERROR", json?.error?.message ?? res.statusText);
    }
-   return json.data as T;
+   return withLegacyActors(json.data as T);
 }
 
 export type TaskPatch = Partial<

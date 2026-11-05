@@ -2,6 +2,7 @@ import type { App } from "@modelcontextprotocol/ext-apps";
 import { useApp, useHostStyles } from "@modelcontextprotocol/ext-apps/react";
 import { useState, type ReactNode } from "react";
 import { localTime, longDay, shortDate } from "../shared/format";
+import { withLegacyActors } from "../shared/legacyActors";
 import { TaskCard } from "../shared/TaskCard";
 import type { Task, Today } from "../shared/types";
 
@@ -20,7 +21,8 @@ const metaContent = (name: string) =>
 const reviewKey = metaContent("worklog-review-key");
 const boardUrl = metaContent("worklog-board-url");
 
-const todayOf = (result: ToolResult) => result._meta?.["worklog/today"] as Today | undefined;
+const todayOf = (result: ToolResult) =>
+   withLegacyActors(result._meta?.["worklog/today"]) as Today | undefined;
 
 async function call(app: App, name: string, args: Record<string, unknown>): Promise<ToolResult> {
    try {
