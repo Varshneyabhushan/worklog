@@ -34,7 +34,7 @@ export function Agenda({ today }: { today: Today }) {
                   {meeting.title}
                   {state === "in_progress" && <span className="when">now</span>}
                   {meeting === next && <span className="when">{countdown(meeting, now)}</span>}
-                  {meeting.joinUrl && state !== "over" && !meeting.cancelled && (
+                  {meeting.joinUrl && !meeting.cancelled && (
                      <a href={meeting.joinUrl} target="_blank" rel="noreferrer">
                         Join
                      </a>
