@@ -1,0 +1,147 @@
+import { useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useState } from "react";
+import { STATUS_LABELS } from "../../shared/format";
+import { STATUSES, type TaskStatus } from "../../shared/types";
+import { api } from "../api";
+import { href, type TaskLayout } from "../router";
+import { filterTasks, readLayout, saveLayout } from "../taskFilter";
+import { Board } from "./Board";
+import { List } from "./List";
+
+const OPEN: TaskStatus[] = ["backlog", "picked", "in_review"];
+const LAYOUTS: { layout: TaskLayout; label: string }[] = [
+   { layout: "board", label: "Board" },
+   { layout: "list", label: "List" },
+];
+
+export function Tasks({ layout: requested }: { layout: TaskLayout | null }) {
+   const layout = requested ?? readLayout();
+   const [statuses, setStatuses] = useState<TaskStatus[]>(OPEN);
+   const [tag, setTag] = useState("");
+   const [assignee, setAssignee] = useState("");
+   const [query, setQuery] = useState("");
+   const search = useDeferredValue(query.trim());
+
+   const tasks = useQuery({ queryKey: ["tasks", "all"], queryFn: () => api.tasks() });
+   const today = useQuery({ queryKey: ["today"], queryFn: api.today });
+   const hits = useQuery({
+      queryKey: ["search", search],
+      queryFn: () => api.search(search),
+      enabled: search !== "",
+   });
+
+   const all = tasks.data ?? [];
+   const tags = [...new Set(all.flatMap((task) => task.tags))].sort();
+   const assignees = [...new Set(all.map((task) => task.assignee))].sort();
+   const filter = {
+      matched:
+         search === ""
+            ? null
+            : new Set(hits.data?.flatMap((hit) => (hit.taskId ? [hit.taskId] : []))),
+      tag,
+      assignee,
+      statuses,
+   };
+   const notes = hits.data?.filter((hit) => hit.kind === "note") ?? [];
+
+   const toggle = (status: TaskStatus) =>
+      setStatuses((current) =>
+         current.includes(status) ? current.filter((s) => s !== status) : [...current, status],
+      );
+   const switchTo = (next: TaskLayout) => {
+      saveLayout(next);
+      location.hash = href.tasks(next);
+   };
+
+   return (
+      <div className="tasks-page">
+         <form className="tasks-filters" role="search" onSubmit={(event) => event.preventDefault()}>
+            <input
+               type="search"
+               placeholder="Search tasks, updates and notes"
+               value={query}
+               onChange={(event) => setQuery(event.target.value)}
+               aria-label="Search"
+            />
+            {layout === "list" && (
+               <div className="tasks-statuses" role="group" aria-label="Statuses">
+                  {STATUSES.map((status) => (
+                     <label key={status}>
+                        <input
+                           type="checkbox"
+                           checked={statuses.includes(status)}
+                           onChange={() => toggle(status)}
+                        />
+                        {STATUS_LABELS[status]}
+                     </label>
+                  ))}
+               </div>
+            )}
+            <select value={tag} onChange={(event) => setTag(event.target.value)} aria-label="Tag">
+               <option value="">Any tag</option>
+               {tags.map((name) => (
+                  <option key={name}>{name}</option>
+               ))}
+            </select>
+            <select
+               value={assignee}
+               onChange={(event) => setAssignee(event.target.value)}
+               aria-label="Assignee"
+            >
+               <option value="">Anyone</option>
+               {assignees.map((name) => (
+                  <option key={name}>{name}</option>
+               ))}
+            </select>
+            <div className="seg tasks-layout" role="group" aria-label="Layout">
+               {LAYOUTS.map((item) => (
+                  <button
+                     key={item.layout}
+                     type="button"
+                     aria-pressed={layout === item.layout}
+                     onClick={() => switchTo(item.layout)}
+                  >
+                     {item.label}
+                  </button>
+               ))}
+            </div>
+         </form>
+
+         {tasks.isPending || today.isPending ? (
+            <p className="muted">Loading tasks…</p>
+         ) : tasks.isError ? (
+            <p className="muted">Could not load tasks: {tasks.error.message}</p>
+         ) : layout === "board" ? (
+            <Board
+               tasks={filterTasks(
+                  all.filter((task) => task.status !== "done" && task.status !== "dropped"),
+                  filter,
+                  false,
+               )}
+               done={filterTasks(today.data?.progress.done ?? [], filter, false)}
+               today={today.data?.date ?? ""}
+            />
+         ) : (
+            <List tasks={filterTasks(all, filter, true)} today={today.data?.date ?? ""} />
+         )}
+
+         {layout === "list" && notes.length > 0 && (
+            <section>
+               <h2>In day notes</h2>
+               {notes.map((hit) => (
+                  <p key={hit.ref} className="tasks-snippet">
+                     {highlight(hit.snippet)}
+                  </p>
+               ))}
+            </section>
+         )}
+      </div>
+   );
+}
+
+/** The search index marks each match as «match». */
+function highlight(snippet: string) {
+   return snippet
+      .split(/«|»/)
+      .map((part, index) => (index % 2 === 1 ? <mark key={index}>{part}</mark> : part));
+}

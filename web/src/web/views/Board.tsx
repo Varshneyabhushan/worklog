@@ -1,8 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState, type DragEvent } from "react";
 import { TaskCard } from "../../shared/TaskCard";
 import type { Task, TaskStatus } from "../../shared/types";
-import { api } from "../api";
 import { href } from "../router";
 import { useTaskMoves } from "../useTaskMoves";
 
@@ -13,25 +11,14 @@ const COLUMNS: { status: TaskStatus; label: string; empty: string }[] = [
    { status: "done", label: "Done today", empty: "Nothing finished yet today." },
 ];
 
-export function Board() {
-   const open = useQuery({
-      queryKey: ["tasks", "open"],
-      queryFn: () => api.tasks(["backlog", "picked", "in_review"]),
-   });
-   const today = useQuery({ queryKey: ["today"], queryFn: api.today });
+export function Board({ tasks, done, today }: { tasks: Task[]; done: Task[]; today: string }) {
    const { perform, dialog } = useTaskMoves();
    const [dragging, setDragging] = useState<Task | null>(null);
    const [over, setOver] = useState<TaskStatus | null>(null);
 
-   if (open.isPending || today.isPending) return <p className="muted">Loading the board…</p>;
-   if (open.isError) return <p className="muted">Could not load tasks: {open.error.message}</p>;
-
    const now = new Date();
-   const date = today.data?.date ?? "";
    const byStatus = (status: TaskStatus): Task[] =>
-      status === "done"
-         ? (today.data?.progress.done ?? [])
-         : open.data.filter((task) => task.status === status);
+      status === "done" ? done : tasks.filter((task) => task.status === status);
 
    const drop = (status: TaskStatus) => (event: DragEvent) => {
       event.preventDefault();
@@ -43,7 +30,7 @@ export function Board() {
    return (
       <div className="board">
          {COLUMNS.map((column) => {
-            const tasks = byStatus(column.status);
+            const shown = byStatus(column.status);
             return (
                <section
                   key={column.status}
@@ -56,10 +43,10 @@ export function Board() {
                   onDrop={drop(column.status)}
                >
                   <h2>
-                     {column.label} <span className="count">{tasks.length}</span>
+                     {column.label} <span className="count">{shown.length}</span>
                   </h2>
-                  {tasks.length === 0 && <p className="empty">{column.empty}</p>}
-                  {tasks.map((task) => (
+                  {shown.length === 0 && <p className="empty">{column.empty}</p>}
+                  {shown.map((task) => (
                      <div
                         key={task.id}
                         draggable
@@ -69,7 +56,7 @@ export function Board() {
                      >
                         <TaskCard
                            task={task}
-                           today={date}
+                           today={today}
                            now={now}
                            showGroup
                            title={<a href={href.task(task.id)}>{task.title}</a>}

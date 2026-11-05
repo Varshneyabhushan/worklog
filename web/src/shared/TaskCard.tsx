@@ -61,7 +61,7 @@ export function TaskCard({
    );
 }
 
-function Pills({ task, today, now }: { task: Task; today: string; now: Date }) {
+export function Pills({ task, today, now }: { task: Task; today: string; now: Date }) {
    const pills: ReactNode[] = [];
    if (task.isWaiting) {
       pills.push(

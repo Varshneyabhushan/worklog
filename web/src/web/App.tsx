@@ -5,9 +5,8 @@ import { Agenda } from "./Agenda";
 import { api } from "./api";
 import { useLiveChanges } from "./live";
 import { href, useRoute, type Route } from "./router";
-import { Board } from "./views/Board";
 import { Days } from "./views/Days";
-import { List } from "./views/List";
+import { Tasks } from "./views/Tasks";
 import { TaskPage } from "./views/TaskPage";
 import { Today } from "./views/Today";
 
@@ -59,7 +58,7 @@ export function App() {
          )}
          <main>
             {route.view === "today" && <Today />}
-            {route.view === "tasks" && (route.layout === "list" ? <List /> : <Board />)}
+            {route.view === "tasks" && <Tasks layout={route.layout} />}
             {route.view === "task" && <TaskPage id={route.id} />}
             {route.view === "days" && <Days date={route.date} />}
          </main>
