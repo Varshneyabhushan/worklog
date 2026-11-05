@@ -239,6 +239,14 @@ textarea {
    color: var(--review);
 }
 
+.pill.actor {
+   color: var(--review);
+}
+
+.pill.actor[style] {
+   color: color-mix(in srgb, var(--agent) 60%, var(--ink));
+}
+
 .markdown {
    line-height: 1.55;
    overflow-wrap: anywhere;

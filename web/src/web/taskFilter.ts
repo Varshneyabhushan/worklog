@@ -1,3 +1,4 @@
+import { actorKey } from "../shared/actors";
 import type { Task, TaskStatus } from "../shared/types";
 import type { TaskLayout } from "./router";
 
@@ -14,7 +15,7 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, useStatuses: bool
       (task) =>
          (!useStatuses || filter.statuses.includes(task.status)) &&
          (filter.tag === "" || task.tags.includes(filter.tag)) &&
-         (filter.assignee === "" || task.assignee === filter.assignee) &&
+         (filter.assignee === "" || actorKey(task.assignee) === filter.assignee) &&
          (filter.matched === null || filter.matched.has(task.id)),
    );
 }

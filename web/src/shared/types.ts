@@ -7,6 +7,18 @@ export type LinkKind = "ticket" | "pr" | "slack" | "artifact" | "meeting" | "oth
 export const PRIORITIES: Priority[] = ["high", "normal", "low"];
 export const STATUSES: TaskStatus[] = ["backlog", "picked", "in_review", "done", "dropped"];
 
+export type ActorType = "user" | "system" | "claude" | "codex";
+
+export interface Actor {
+   type: ActorType;
+   name: string;
+}
+
+export interface Agent extends Actor {
+   description: string;
+   color: string | null;
+}
+
 export interface Link {
    kind: LinkKind;
    url: string;
@@ -16,7 +28,7 @@ export interface Link {
 export interface TaskEvent {
    id: number;
    at: string;
-   by: string;
+   by: Actor;
    reverts: number | null;
    data: { kind: string; [field: string]: unknown };
    isReopen: boolean;
@@ -33,7 +45,7 @@ export interface Task {
    tags: string[];
    parentId: string | null;
    links: Link[];
-   assignee: string;
+   assignee: Actor;
    sourceKey: string | null;
    importedFrom: string | null;
    events: TaskEvent[];
@@ -53,7 +65,7 @@ export interface Update {
    id: number;
    taskId: string;
    body: string;
-   by: string;
+   by: Actor;
    at: string;
    kind: "update" | "comment";
 }

@@ -1,4 +1,5 @@
 import type {
+   Agent,
    Day,
    DayView,
    SearchHit,
@@ -8,7 +9,6 @@ import type {
    Today,
    Update,
 } from "../shared/types";
-import { withLegacyActors } from "../shared/legacyActors";
 
 export class ApiError extends Error {
    constructor(
@@ -32,7 +32,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
    if (!res.ok || json === null) {
       throw new ApiError(json?.error?.code ?? "HTTP_ERROR", json?.error?.message ?? res.statusText);
    }
-   return withLegacyActors(json.data as T);
+   return json.data as T;
 }
 
 export type TaskPatch = Partial<
@@ -41,6 +41,7 @@ export type TaskPatch = Partial<
 
 export const api = {
    today: () => call<Today>("GET", "/api/today"),
+   agents: () => call<Agent[]>("GET", "/api/agents"),
    tasks: (statuses?: TaskStatus[]) =>
       call<Task[]>("GET", `/api/tasks${statuses ? `?statuses=${statuses.join(",")}` : ""}`),
    task: (id: string) => call<TaskDetail>("GET", `/api/tasks/${id}`),

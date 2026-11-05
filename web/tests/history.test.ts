@@ -5,7 +5,7 @@ import type { TaskEvent } from "../src/shared/types";
 const event = (data: TaskEvent["data"], extra: Partial<TaskEvent> = {}): TaskEvent => ({
    id: 1,
    at: "2026-11-03T05:00:00.000Z",
-   by: "self",
+   by: { type: "user", name: "self" },
    reverts: null,
    isReopen: false,
    data,
@@ -13,6 +13,17 @@ const event = (data: TaskEvent["data"], extra: Partial<TaskEvent> = {}): TaskEve
 });
 
 describe("history", () => {
+   it("names the assignee, not the object", () => {
+      const to = { type: "claude", name: "fde-investigator" };
+      const data = {
+         kind: "field_changed",
+         field: "assignee",
+         from: { type: "user", name: "self" },
+         to,
+      };
+      expect(describeEvent(event(data))).toBe("assignee: you to fde-investigator");
+   });
+
    it("describes status and field changes", () => {
       expect(describeEvent(event({ kind: "status_changed", from: "picked", to: "done" }))).toBe(
          "moved: Picked to Done",
@@ -51,7 +62,7 @@ describe("history", () => {
                id: 7,
                taskId: "W-1",
                body: "done the thing",
-               by: "self",
+               by: { type: "user", name: "self" },
                at: "2026-11-03T06:00:00.000Z",
                kind: "update",
             },

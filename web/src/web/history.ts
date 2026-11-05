@@ -1,9 +1,10 @@
+import { actorLabel } from "../shared/actors";
 import { STATUS_LABELS } from "../shared/format";
-import type { TaskEvent, TaskStatus, Update } from "../shared/types";
+import type { Actor, TaskEvent, TaskStatus, Update } from "../shared/types";
 
 export type TimelineEntry =
-   | { kind: "event"; at: string; by: string; text: string }
-   | { kind: "update"; at: string; by: string; update: Update };
+   | { kind: "event"; at: string; by: Actor; text: string }
+   | { kind: "update"; at: string; by: Actor; update: Update };
 
 const FIELD_LABELS: Record<string, string> = {
    title: "title",
@@ -19,6 +20,9 @@ const FIELD_LABELS: Record<string, string> = {
 function show(value: unknown): string {
    if (value === null || value === undefined || value === "") return "none";
    if (Array.isArray(value)) return value.length === 0 ? "none" : value.join(", ");
+   if (typeof value === "object" && "type" in value && "name" in value) {
+      return actorLabel(value as Actor);
+   }
    return String(value);
 }
 

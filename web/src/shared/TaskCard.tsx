@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import { ActorBadge, isSelf } from "./actors";
 import { age, chip, isOverdue, shortDate } from "./format";
 import type { Task } from "./types";
 
@@ -111,12 +112,6 @@ export function Pills({
          </span>,
       );
    }
-   if (task.assignee !== "self") {
-      pills.push(
-         <span key="who" className="pill agent">
-            {task.assignee}
-         </span>,
-      );
-   }
+   if (!isSelf(task.assignee)) pills.push(<ActorBadge key="who" who={task.assignee} />);
    return pills.length > 0 ? <div className="pills">{pills}</div> : null;
 }

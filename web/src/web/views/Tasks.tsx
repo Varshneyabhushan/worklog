@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
+import { actorKey } from "../../shared/actors";
 import { STATUS_LABELS } from "../../shared/format";
 import { STATUSES, type TaskStatus } from "../../shared/types";
 import { api } from "../api";
@@ -32,7 +33,7 @@ export function Tasks({ layout: requested }: { layout: TaskLayout | null }) {
 
    const all = tasks.data ?? [];
    const tags = [...new Set(all.flatMap((task) => task.tags))].sort();
-   const assignees = [...new Set(all.map((task) => task.assignee))].sort();
+   const assignees = [...new Set(all.map((task) => actorKey(task.assignee)))].sort();
    const filter = {
       matched:
          search === ""
@@ -89,8 +90,10 @@ export function Tasks({ layout: requested }: { layout: TaskLayout | null }) {
                aria-label="Assignee"
             >
                <option value="">Anyone</option>
-               {assignees.map((name) => (
-                  <option key={name}>{name}</option>
+               {assignees.map((key) => (
+                  <option key={key} value={key}>
+                     {key === "self" ? "Me" : key}
+                  </option>
                ))}
             </select>
             <div className="seg tasks-layout" role="group" aria-label="Layout">

@@ -4,7 +4,7 @@ import { planToday, soFar } from "../src/web/todayPlan";
 
 const task = (id: string, extra: Partial<Task> = {}) => ({ id, title: id, ...extra }) as Task;
 const update = (taskId: string, body: string) =>
-   ({ id: 1, taskId, body, by: "self", at: "", kind: "update" }) as Update;
+   ({ id: 1, taskId, body, by: { type: "user", name: "self" }, at: "", kind: "update" }) as Update;
 
 const day = (extra: Partial<Today> = {}): Today => ({
    date: "2026-11-05",

@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { ActorBadge, actorKey, isSelf } from "../../shared/actors";
 import { chip, localDate, localTime, shortDate, STATUS_LABELS } from "../../shared/format";
 import { Markdown } from "../../shared/markdown";
 import { TaskCard } from "../../shared/TaskCard";
 import {
    PRIORITIES,
+   type Actor,
    type Priority,
    type Task,
    type TaskStatus,
@@ -120,7 +122,7 @@ export function TaskPage({ id }: { id: string }) {
                            {shortDate(localDate(entry.at, timeZone))}{" "}
                            {localTime(entry.at, timeZone)}
                         </time>
-                        {entry.by === "routine" && <span className="by">routine</span>}
+                        {!isSelf(entry.by) && <ActorBadge who={entry.by} />}
                         {entry.kind === "event" ? (
                            <span className="muted">{entry.text}</span>
                         ) : (
@@ -345,10 +347,7 @@ function Fields({ task, onSave }: { task: Task; onSave: (patch: TaskPatch) => vo
             />
          </Field>
          <Field label="Assignee">
-            <CommitInput
-               value={task.assignee}
-               onCommit={(value) => value.trim() !== "" && onSave({ assignee: value.trim() })}
-            />
+            <AssigneePicker assignee={task.assignee} onPick={(assignee) => onSave({ assignee })} />
          </Field>
          <Field label="Created">
             <span>{shortDate(task.createdAt)}</span>
@@ -394,5 +393,31 @@ function CommitInput(props: {
          onBlur={commit}
          onKeyDown={(event) => event.key === "Enter" && commit()}
       />
+   );
+}
+
+function AssigneePicker({ assignee, onPick }: { assignee: Actor; onPick: (who: Actor) => void }) {
+   const agents = useQuery({ queryKey: ["agents"], queryFn: api.agents });
+   const choices: Actor[] = [{ type: "user", name: "self" }, ...(agents.data ?? [])];
+   if (!choices.some((who) => actorKey(who) === actorKey(assignee))) choices.push(assignee);
+   const current = agents.data?.find((agent) => actorKey(agent) === actorKey(assignee));
+   return (
+      <span className="assignee">
+         <select
+            value={actorKey(assignee)}
+            onChange={(event) => {
+               const picked = choices.find((who) => actorKey(who) === event.target.value);
+               if (picked) onPick({ type: picked.type, name: picked.name });
+            }}
+            aria-label="Assignee"
+         >
+            {choices.map((who) => (
+               <option key={actorKey(who)} value={actorKey(who)}>
+                  {isSelf(who) ? "Me" : `${who.name} (${who.type})`}
+               </option>
+            ))}
+         </select>
+         {!isSelf(assignee) && <ActorBadge who={assignee} color={current?.color} />}
+      </span>
    );
 }
