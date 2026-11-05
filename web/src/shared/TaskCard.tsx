@@ -33,10 +33,7 @@ export function TaskCard({
    };
 
    return (
-      <article
-         className={`card status-${task.status}${focus ? " focus" : ""}`}
-         data-priority={task.priority}
-      >
+      <article className={`card${focus ? " focus" : ""}`}>
          <header className="card-head">
             <span className="stub">{task.id}</span>
             {ref && <span className="chip">{ref}</span>}

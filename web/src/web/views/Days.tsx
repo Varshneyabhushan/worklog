@@ -30,7 +30,7 @@ export function Days({ date }: { date: string | null }) {
                         timeZone: "UTC",
                      }).format(new Date(`${day.date}T00:00:00Z`))}
                   </span>
-                  {!day.isSignedOff && <span className="badge wait">open</span>}
+                  {!day.isSignedOff && <span className="pill wait">open</span>}
                </a>
             ))}
             {days.hasNextPage && (

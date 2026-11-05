@@ -127,7 +127,7 @@ export function TaskPage({ id }: { id: string }) {
                            <div className={entry.update.kind}>
                               <Markdown text={entry.update.body} />
                               {entry.update.kind === "comment" && (
-                                 <span className="badge">comment</span>
+                                 <span className="pill">comment</span>
                               )}
                               <button
                                  className="quiet"

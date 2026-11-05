@@ -20,6 +20,7 @@
    --fs-body: 14px;
    --fs-ui: 13px;
    --fs-meta: 12px;
+   --seg-on: var(--surface);
    color-scheme: light dark;
 }
 
@@ -40,6 +41,7 @@
       --review-bg: #33204a;
       --done: #86efac;
       --danger: #f87171;
+      --seg-on: color-mix(in srgb, var(--ink) 12%, var(--surface));
    }
 }
 
@@ -59,6 +61,7 @@
    --review-bg: #33204a;
    --done: #86efac;
    --danger: #f87171;
+   --seg-on: color-mix(in srgb, var(--ink) 12%, var(--surface));
 }
 
 * {
@@ -148,7 +151,7 @@ textarea {
 }
 
 .seg > :is([aria-current="page"], [aria-pressed="true"]) {
-   background: var(--surface);
+   background: var(--seg-on);
    color: var(--ink);
    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
@@ -193,6 +196,7 @@ textarea {
 
 .group {
    margin-left: auto;
+   color: var(--ink-soft);
 }
 
 .card-title {
@@ -206,8 +210,7 @@ textarea {
    gap: 6px;
 }
 
-.pill,
-.badge {
+.pill {
    font-size: var(--fs-meta);
    border-radius: 999px;
    padding: 1px 8px;
@@ -215,18 +218,18 @@ textarea {
    color: var(--ink-soft);
 }
 
-:is(.pill, .badge).high,
-:is(.pill, .badge).overdue {
+.pill.high,
+.pill.overdue {
    background: var(--high-bg);
    color: var(--high);
 }
 
-:is(.pill, .badge).wait {
+.pill.wait {
    background: var(--wait-bg);
    color: var(--wait);
 }
 
-:is(.pill, .badge).review {
+.pill.review {
    background: var(--review-bg);
    color: var(--review);
 }
