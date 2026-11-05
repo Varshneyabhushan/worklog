@@ -13,6 +13,7 @@ import type ExportBackupUseCase from "../../useCases/exportBackup";
 import type GetDayUseCase from "../../useCases/getDay";
 import type GetTaskUseCase from "../../useCases/getTask";
 import type GetTodayUseCase from "../../useCases/getToday";
+import type ListAgentsUseCase from "../../useCases/listAgents";
 import type ListDaysUseCase from "../../useCases/listDays";
 import type ListMeetingsUseCase from "../../useCases/listMeetings";
 import type ListTasksUseCase from "../../useCases/listTasks";
@@ -54,4 +55,5 @@ export interface McpUseCases {
    deleteMeeting: DeleteMeetingUseCase;
    search: SearchUseCase;
    exportBackup: ExportBackupUseCase;
+   listAgents: ListAgentsUseCase;
 }

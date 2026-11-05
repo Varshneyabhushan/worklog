@@ -61,8 +61,16 @@ function specs(useCases: McpUseCases): ToolSpec[] {
          useCase: useCases.getToday,
       },
       {
+         name: "list_agents",
+         description:
+            "The agents a task can be assigned to, as the user defined them for Claude Code and Codex: type (the engine), name, description, color.",
+         schema: null,
+         useCase: useCases.listAgents,
+      },
+      {
          name: "list_tasks",
-         description: "Tasks in plan order, filtered by statuses, tag, assignee or parent.",
+         description:
+            "Tasks in plan order, filtered by statuses, tag, assignee (self, or an agent as type/name) or parent.",
          schema: ListTasksSchema,
          useCase: useCases.listTasks,
       },
@@ -75,7 +83,7 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "create_task",
          description:
-            "Create a task in backlog or picked. A ticket or PR link sets its source key unless one is given.",
+            "Create a task in backlog or picked. A ticket or PR link sets its source key unless one is given. assignee is self (the default) or an agent from list_agents, as { type, name }.",
          schema: CreateTaskSchema,
          useCase: useCases.createTask,
       },
@@ -89,7 +97,7 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "edit_task",
          description:
-            "Change a task's fields; only the fields given change. blockedOn sets or clears the wait.",
+            "Change a task's fields; only the fields given change. blockedOn sets or clears the wait. assignee is self or an agent from list_agents, as { type, name }.",
          schema: EditTaskSchema,
          useCase: useCases.editTask,
       },

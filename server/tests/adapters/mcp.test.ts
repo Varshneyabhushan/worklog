@@ -122,6 +122,28 @@ describe("MCP adapter", () => {
       expect(JSON.parse(text(update)).kind).toBe("update");
    });
 
+   it("lists agents, and takes an assignee and a routine author through the SDK's own parse", async () => {
+      const client = await connect();
+      const agents = JSON.parse(
+         text(await client.callTool({ name: "list_agents", arguments: {} })),
+      );
+      expect(agents.map((a: { name: string }) => a.name)).toEqual(["fde-investigator"]);
+
+      await client.callTool({ name: "create_task", arguments: TASK });
+      const edited = await client.callTool({
+         name: "edit_task",
+         arguments: {
+            id: "W-1",
+            assignee: { type: "claude", name: "fde-investigator" },
+            by: "routine",
+         },
+      });
+      expect(edited.isError).toBeFalsy();
+      const task = JSON.parse(text(edited));
+      expect(task.assignee).toEqual({ type: "claude", name: "fde-investigator" });
+      expect(task.events.at(-1).by).toEqual({ type: "system", name: "routine" });
+   });
+
    it("accepts arguments the SDK has already parsed, such as a meeting's instants", async () => {
       const client = await connect();
       const result = await client.callTool({
