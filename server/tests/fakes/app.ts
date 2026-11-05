@@ -1,5 +1,7 @@
 import pino from "pino";
 import { createUseCases } from "../../src/app";
+import type { Agent } from "../../src/entities/actor";
+import type { AgentCatalog } from "../../src/integrations/AgentFolders";
 import type { Clock } from "../../src/integrations/Clock";
 import type { FileWriter } from "../../src/integrations/FileSystem";
 import { openDatabase, type Db } from "../../src/persistence/sqlite/database";
@@ -30,10 +32,26 @@ export class MemoryFiles implements FileWriter {
    }
 }
 
+export const INVESTIGATOR: Agent = {
+   type: "claude",
+   name: "fde-investigator",
+   description: "Investigates a vague FDE ticket.",
+   color: "cyan",
+};
+
+export class FakeAgents implements AgentCatalog {
+   constructor(public agents: Agent[] = [INVESTIGATOR]) {}
+
+   list(): Agent[] {
+      return this.agents;
+   }
+}
+
 export interface TestApp {
    db: Db;
    clock: FakeClock;
    files: MemoryFiles;
+   agents: FakeAgents;
    useCases: ReturnType<typeof createUseCases>;
 }
 
@@ -42,17 +60,19 @@ export function makeApp(nowIso = "2026-11-03T04:30:00Z"): TestApp {
    const db = openDatabase(":memory:");
    const clock = new FakeClock(new Date(nowIso));
    const files = new MemoryFiles();
+   const agents = new FakeAgents();
    const useCases = createUseCases({
       db,
       clock,
       files,
+      agents,
       logger: pino({ level: "silent" }),
       timeZone: IST,
       reportRoot: "/reports",
       snapshotPath: "/data/today.json",
       backupPath: "/reports/db/worklog.sql",
    });
-   return { db, clock, files, useCases };
+   return { db, clock, files, agents, useCases };
 }
 
 export const TASK = {

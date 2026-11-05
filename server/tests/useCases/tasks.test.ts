@@ -4,7 +4,8 @@ import { InvalidCreateTaskInputError } from "../../src/useCases/createTask/error
 import { TaskNotInReviewError } from "../../src/useCases/decideReview/errors";
 import { InvalidEditTaskInputError } from "../../src/useCases/editTask/errors";
 import { TaskAwaitsReviewError } from "../../src/useCases/moveTask/errors";
-import { TASK, makeApp } from "../fakes/app";
+import { AgentNotFoundError } from "../../src/integrations/AgentFolders";
+import { INVESTIGATOR, TASK, makeApp } from "../fakes/app";
 
 describe("task use cases", () => {
    it("creates a task, normalising tags and taking the source key from a ticket link", async () => {
@@ -118,6 +119,38 @@ describe("task use cases", () => {
       await expect(useCases.editTask.execute({ id: "W-1", blockedOn: "null" })).rejects.toThrow(
          InvalidEditTaskInputError,
       );
+   });
+
+   it("assigns a task to an agent in the agents folder, and records who did it", async () => {
+      const { useCases } = makeApp();
+      await useCases.createTask.execute(TASK);
+      const agent = { type: INVESTIGATOR.type, name: INVESTIGATOR.name };
+
+      const task = await useCases.editTask.execute({
+         id: "W-1",
+         assignee: "claude/fde-investigator",
+      });
+      expect(task.assignee).toEqual(agent);
+      expect(task.events.at(-1)).toMatchObject({
+         by: { type: "user", name: "self" },
+         data: { kind: "field_changed", field: "assignee", to: agent },
+      });
+      const mine = await useCases.listTasks.execute({ assignee: agent });
+      expect(mine.map((t) => t.id)).toEqual(["W-1"]);
+   });
+
+   it("refuses an agent that isn't in the agents folder", async () => {
+      const { useCases } = makeApp();
+      await useCases.createTask.execute(TASK);
+      await expect(
+         useCases.editTask.execute({
+            id: "W-1",
+            assignee: { type: "codex", name: "fde-investigator" },
+         }),
+      ).rejects.toThrow(AgentNotFoundError);
+      await expect(
+         useCases.createTask.execute({ ...TASK, assignee: { type: "claude", name: "ghost" } }),
+      ).rejects.toThrow(AgentNotFoundError);
    });
 
    it("records a routine's change as the system's", async () => {

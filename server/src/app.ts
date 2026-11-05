@@ -1,4 +1,5 @@
 import type { Logger } from "pino";
+import type { AgentCatalog } from "./integrations/AgentFolders";
 import ChangeFeed from "./integrations/ChangeFeed";
 import type { Clock } from "./integrations/Clock";
 import type { FileWriter } from "./integrations/FileSystem";
@@ -30,6 +31,7 @@ import ExportBackupUseCase from "./useCases/exportBackup";
 import GetDayUseCase from "./useCases/getDay";
 import GetTaskUseCase from "./useCases/getTask";
 import GetTodayUseCase from "./useCases/getToday";
+import ListAgentsUseCase from "./useCases/listAgents";
 import ListDaysUseCase from "./useCases/listDays";
 import ListMeetingsUseCase from "./useCases/listMeetings";
 import ListTasksUseCase from "./useCases/listTasks";
@@ -50,6 +52,7 @@ export interface AppSettings {
    db: Db;
    clock: Clock;
    files: FileWriter;
+   agents: AgentCatalog;
    logger: Logger;
    timeZone: string;
    reportRoot: string;
@@ -59,7 +62,7 @@ export interface AppSettings {
 
 /** Builds the use-case graph once; the server and the tests share this wiring. */
 export function createUseCases(settings: AppSettings) {
-   const { db, clock, files, logger, timeZone } = settings;
+   const { db, clock, files, agents, logger, timeZone } = settings;
 
    const tasks = new TaskService(new SqliteTaskRepository(db));
    const updates = new UpdateService(new SqliteUpdateRepository(db));
@@ -74,11 +77,12 @@ export function createUseCases(settings: AppSettings) {
    const today = { ...activity, meetings };
 
    return {
-      createTask: new CreateTaskUseCase(tasks, ctx),
+      createTask: new CreateTaskUseCase(tasks, agents, ctx),
       logWork: new LogWorkUseCase(tasks, updates, ctx),
       getTask: new GetTaskUseCase(tasks, updates),
       listTasks: new ListTasksUseCase(tasks, ctx),
-      editTask: new EditTaskUseCase(tasks, ctx),
+      editTask: new EditTaskUseCase(tasks, agents, ctx),
+      listAgents: new ListAgentsUseCase(agents),
       moveTask: new MoveTaskUseCase(tasks, ctx),
       decideReview: new DecideReviewUseCase(tasks, updates, ctx),
       reopenTask: new ReopenTaskUseCase(tasks, updates, ctx),

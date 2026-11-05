@@ -27,4 +27,8 @@ export const config = {
    reportRoot,
    backupPath: process.env.WORKLOG_BACKUP_PATH ?? path.join(reportRoot, "db", "worklog.sql"),
    snapshotRefreshMs: toNumber(process.env.WORKLOG_SNAPSHOT_REFRESH_MS, 60_000),
+   agentDirs: {
+      claude: process.env.WORKLOG_CLAUDE_AGENTS_DIR ?? path.join(os.homedir(), ".claude/agents"),
+      codex: process.env.WORKLOG_CODEX_AGENTS_DIR ?? path.join(os.homedir(), ".codex/agents"),
+   },
 };

@@ -9,6 +9,7 @@ import { startTodaySnapshotWorker } from "./adapters/workers/todaySnapshot";
 import { createUseCases } from "./app";
 import { config } from "./config";
 import SystemClock from "./integrations/Clock";
+import AgentFolders from "./integrations/AgentFolders";
 import FileSystem from "./integrations/FileSystem";
 import { openDatabase } from "./persistence/sqlite/database";
 
@@ -27,6 +28,7 @@ function main() {
       db,
       clock: new SystemClock(),
       files: new FileSystem(),
+      agents: new AgentFolders(config.agentDirs),
       logger,
       timeZone: config.timeZone,
       reportRoot: config.reportRoot,
