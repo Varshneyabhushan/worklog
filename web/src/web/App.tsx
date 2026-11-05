@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { longDay, shortDate } from "../shared/format";
+import { Agenda } from "./Agenda";
 import { api } from "./api";
 import { useLiveChanges } from "./live";
 import { href, useRoute, type Route } from "./router";
@@ -36,6 +37,7 @@ export function App() {
                   </a>
                ))}
             </nav>
+            {today.data && <Agenda today={today.data} />}
          </header>
          {today.data && today.data.unsignedDays.length > 0 && (
             <p className="banner" role="alert">
