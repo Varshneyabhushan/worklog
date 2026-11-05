@@ -5,6 +5,7 @@ import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "../../../src/persistence/sqlite/database";
 import { MIGRATIONS } from "../../../src/persistence/sqlite/schema";
+import SqliteTaskRepository from "../../../src/persistence/sqlite/tasks";
 import SqliteUpdateRepository from "../../../src/persistence/sqlite/updates";
 
 function databaseAt(version: number): { file: string; db: Database.Database } {
@@ -52,6 +53,32 @@ describe("migrations", () => {
          kind: "update_kind_changed",
          updateId: 2,
          to: "comment",
+      });
+   });
+
+   it("gives every recorded author and assignee a type", () => {
+      const { file, db: v3 } = databaseAt(3);
+      v3.exec(`
+         INSERT INTO tasks (id, title, description, status, priority, tags, links, assignee)
+         VALUES ('W-1', 't', 'd', 'picked', 'normal', '[]', '[]', 'self');
+         INSERT INTO updates (task_id, body, by, at, kind)
+         VALUES ('W-1', 'red', 'routine', '2026-11-02T06:00:00.000Z', 'comment');
+         INSERT INTO task_events (task_id, at, by, data)
+         VALUES ('W-1', '2026-11-02T05:00:00.000Z', 'self', '{"kind":"created","status":"picked"}'),
+                ('W-1', '2026-11-02T06:00:00.000Z', 'routine', '{"kind":"update_added","updateId":1}');
+      `);
+      v3.close();
+
+      const db = openDatabase(file);
+      const task = new SqliteTaskRepository(db).getById("W-1");
+      expect(task?.assignee).toEqual({ type: "user", name: "self" });
+      expect(task?.events.map((event) => event.by)).toEqual([
+         { type: "user", name: "self" },
+         { type: "system", name: "routine" },
+      ]);
+      expect(new SqliteUpdateRepository(db).getById(1)?.by).toEqual({
+         type: "system",
+         name: "routine",
       });
    });
 });

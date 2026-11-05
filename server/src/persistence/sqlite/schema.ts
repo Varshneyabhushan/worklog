@@ -111,4 +111,11 @@ export const MIGRATIONS: readonly string[] = [
       )
       WHERE json_extract(data, '$.kind') = 'update_summary_changed';
    `,
+   `
+   ALTER TABLE tasks ADD COLUMN assignee_type TEXT NOT NULL DEFAULT 'user';
+   ALTER TABLE task_events ADD COLUMN by_type TEXT NOT NULL DEFAULT 'user';
+   UPDATE task_events SET by_type = 'system' WHERE by = 'routine';
+   ALTER TABLE updates ADD COLUMN by_type TEXT NOT NULL DEFAULT 'user';
+   UPDATE updates SET by_type = 'system' WHERE by = 'routine';
+   `,
 ];

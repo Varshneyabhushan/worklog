@@ -1,7 +1,7 @@
+import type { ActorType } from "../../entities/actor";
 import {
    Task,
    TaskEvent,
-   type EventActor,
    type Priority,
    type TaskEventData,
    type TaskLink,
@@ -23,6 +23,7 @@ interface TaskRow {
    parent_id: string | null;
    links: string;
    assignee: string;
+   assignee_type: ActorType;
    source_key: string | null;
    imported_from: string | null;
 }
@@ -31,7 +32,8 @@ interface EventRow {
    id: number;
    task_id: string;
    at: string;
-   by: EventActor;
+   by: string;
+   by_type: ActorType;
    reverts: number | null;
    data: string;
 }
@@ -72,8 +74,8 @@ export default class SqliteTaskRepository implements TaskRepository {
          params.push(filter.tag);
       }
       if (filter.assignee !== undefined) {
-         where.push("assignee = ?");
-         params.push(filter.assignee);
+         where.push("assignee_type = ? AND assignee = ?");
+         params.push(filter.assignee.type, filter.assignee.name);
       }
       if (filter.parentId !== undefined) {
          where.push("parent_id = ?");
@@ -97,27 +99,31 @@ export default class SqliteTaskRepository implements TaskRepository {
          this.db
             .prepare(
                `INSERT INTO tasks (seq, id, title, description, status, priority, due, blocked_on,
-                                   tags, parent_id, links, assignee, source_key, imported_from)
+                                   tags, parent_id, links, assignee_type, assignee, source_key,
+                                   imported_from)
                 VALUES (@seq, @id, @title, @description, @status, @priority, @due, @blocked_on,
-                        @tags, @parent_id, @links, @assignee, @source_key, @imported_from)
+                        @tags, @parent_id, @links, @assignee_type, @assignee, @source_key,
+                        @imported_from)
                 ON CONFLICT(id) DO UPDATE SET
                    title = excluded.title, description = excluded.description,
                    status = excluded.status, priority = excluded.priority, due = excluded.due,
                    blocked_on = excluded.blocked_on, tags = excluded.tags,
                    parent_id = excluded.parent_id, links = excluded.links,
-                   assignee = excluded.assignee, source_key = excluded.source_key,
+                   assignee_type = excluded.assignee_type, assignee = excluded.assignee,
+                   source_key = excluded.source_key,
                    imported_from = excluded.imported_from`,
             )
             .run(toRow(task));
 
          const insert = this.db.prepare(
-            "INSERT INTO task_events (task_id, at, by, reverts, data) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO task_events (task_id, at, by_type, by, reverts, data) VALUES (?, ?, ?, ?, ?, ?)",
          );
          for (const event of task.unsavedEvents) {
             insert.run(
                task.id,
                event.at.toISOString(),
-               event.by,
+               event.by.type,
+               event.by.name,
                event.reverts,
                JSON.stringify(event.data),
             );
@@ -172,7 +178,7 @@ export default class SqliteTaskRepository implements TaskRepository {
             new TaskEvent({
                id: row.id,
                at: new Date(row.at),
-               by: row.by,
+               by: { type: row.by_type, name: row.by },
                reverts: row.reverts,
                data: JSON.parse(row.data) as TaskEventData,
             }),
@@ -193,7 +199,7 @@ export default class SqliteTaskRepository implements TaskRepository {
                tags: JSON.parse(row.tags) as string[],
                parentId: row.parent_id,
                links: JSON.parse(row.links) as TaskLink[],
-               assignee: row.assignee,
+               assignee: { type: row.assignee_type, name: row.assignee },
                sourceKey: row.source_key,
                importedFrom: row.imported_from,
                events: eventsByTask.get(row.id) ?? [],
@@ -215,7 +221,8 @@ function toRow(task: Task): TaskRow {
       tags: JSON.stringify(task.tags),
       parent_id: task.parentId,
       links: JSON.stringify(task.links),
-      assignee: task.assignee,
+      assignee_type: task.assignee.type,
+      assignee: task.assignee.name,
       source_key: task.sourceKey,
       imported_from: task.importedFrom,
    };
