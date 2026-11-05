@@ -228,21 +228,6 @@ button.quiet {
    text-decoration: underline;
 }
 
-.status-label {
-   font-size: var(--fs-meta);
-   font-weight: 600;
-   color: var(--ink-soft);
-   white-space: nowrap;
-}
-
-.status-label.in_review {
-   color: var(--review);
-}
-
-.status-label.done {
-   color: var(--done);
-}
-
 /* Tasks */
 
 .tasks-filters {
@@ -355,7 +340,7 @@ button.quiet {
 }
 
 .tasks-status.picked::before {
-   background: var(--accent);
+   background: var(--ink-soft);
 }
 
 .tasks-status.in_review::before {
@@ -386,6 +371,23 @@ button.quiet {
    }
 }
 
+/* Task page */
+
+.status-label {
+   font-size: var(--fs-meta);
+   font-weight: 600;
+   color: var(--ink-soft);
+   white-space: nowrap;
+}
+
+.status-label.in_review {
+   color: var(--review);
+}
+
+.status-label.done {
+   color: var(--done);
+}
+
 .toggle {
    display: flex;
    align-items: center;
@@ -397,8 +399,6 @@ button.quiet {
    display: grid;
    gap: 0.5rem;
 }
-
-/* Task page */
 
 .task-page {
    display: grid;
@@ -615,7 +615,7 @@ dialog::backdrop {
 
 .notice.error {
    background: var(--danger);
-   color: #fff;
+   color: var(--surface);
 }
 
 @media (max-width: 800px) {
@@ -658,7 +658,7 @@ dialog::backdrop {
 }
 
 .today-page :is(.today-section, .today-panel) > h2 .count {
-   color: var(--ink-faint);
+   color: var(--ink-soft);
    font-weight: 500;
 }
 
@@ -748,7 +748,7 @@ dialog::backdrop {
 }
 
 .today-slot .hour {
-   color: var(--ink-faint);
+   color: var(--ink-soft);
    font-variant-numeric: tabular-nums;
 }
 
@@ -760,8 +760,8 @@ dialog::backdrop {
 .today-meeting {
    border-radius: 6px;
    padding: 4px 8px;
-   background: var(--accent-soft);
-   border-left: 3px solid var(--accent);
+   background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+   border-left: 3px solid var(--rule);
 }
 
 .today-meeting time {
@@ -772,9 +772,23 @@ dialog::backdrop {
 .today-meeting .when,
 .today-meeting a {
    margin-left: 6px;
-   color: var(--accent);
    font-weight: 600;
    text-decoration: none;
+}
+
+.today-meeting .when {
+   color: var(--ink-soft);
+}
+
+.today-meeting .when.next {
+   color: var(--accent);
+   background: var(--accent-soft);
+   border-radius: 999px;
+   padding: 1px 8px;
+}
+
+.today-meeting a {
+   color: var(--accent);
 }
 
 .today-meeting.over {
@@ -814,7 +828,7 @@ dialog::backdrop {
 .today-tally b {
    font-size: var(--fs-title);
    font-weight: 600;
-   color: var(--accent);
+   color: var(--ink);
 }
 
 .today-log {
@@ -839,7 +853,7 @@ dialog::backdrop {
 }
 
 .today-log-head .stub {
-   color: var(--ink-faint);
+   color: var(--ink-soft);
    font-size: var(--fs-meta);
    font-weight: 400;
 }
@@ -850,7 +864,7 @@ dialog::backdrop {
 }
 
 .today-log .done .mark {
-   color: var(--done);
+   color: var(--accent);
 }
 
 .today-log .clamp {

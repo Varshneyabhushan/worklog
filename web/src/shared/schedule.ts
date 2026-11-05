@@ -30,12 +30,13 @@ export function timelineHours(meetings: Meeting[], timeZone: string): number[] {
 }
 
 /** "HH:MM" after the last non-cancelled meeting, or null when there is none. */
-export function freeFrom(meetings: Meeting[], timeZone: string): string | null {
+export function freeFrom(meetings: Meeting[], timeZone: string, now: Date): string | null {
    const ends = meetings
       .filter((meeting) => !meeting.cancelled)
       .map((meeting) => meeting.endsAt ?? meeting.startsAt);
    if (ends.length === 0) return null;
    const last = ends.reduce((a, b) => (new Date(a) < new Date(b) ? b : a));
+   if (new Date(last) < now) return null;
    return localTime(last, timeZone);
 }
 

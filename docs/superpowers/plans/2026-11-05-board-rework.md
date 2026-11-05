@@ -21,7 +21,7 @@
 - No service changes; all data from `/api/today`, `/api/tasks`, `/api/search`, `/api/days`.
 - Every `localStorage` access is wrapped in try/catch; the page works without it.
 - Repo rule: implementers `git add` their task's changes and never run `git commit`; the controller commits after review, with the user approving each commit. Format with `npm run format` (the repo's prettier config, never bare `npx prettier`).
-- Work happens in the worktree `/home/varshneyabhushan/repos/worklog-board-rework` (branch `board-rework`). Never touch `/home/varshneyabhushan/repos/worklog`, its `web/dist`, or the running service.
+- Work happens in the main checkout `/home/varshneyabhushan/repos/worklog` on branch `board-rework`, so the user sees it in the session diff and the live preview (vite on http://localhost:5173). Never rebuild `web/dist` or restart the service before the final merge.
 - The agents work is stashed (`stash@{0}`) and touches `TaskCard.tsx`, `tokens.css`, `types.ts`, `List.tsx`, `TaskPage.tsx`. Expect conflicts when it is popped; this plan does not pop it.
 
 ## Review Focus

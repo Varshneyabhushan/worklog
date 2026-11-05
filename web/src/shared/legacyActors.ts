@@ -1,3 +1,4 @@
+// Delete when the agents work lands and types.ts carries Actor objects.
 const actorTypes = ["user", "system", "claude", "codex"];
 
 function asLegacy(value: object): string | null {

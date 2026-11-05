@@ -177,7 +177,7 @@ textarea {
    align-items: baseline;
    gap: 8px;
    font-size: var(--fs-meta);
-   color: var(--ink-faint);
+   color: var(--ink-soft);
 }
 
 .stub {
@@ -261,4 +261,14 @@ textarea {
    * {
       transition: none !important;
    }
+}
+
+.visually-hidden {
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   margin: -1px;
+   overflow: hidden;
+   clip: rect(0 0 0 0);
+   white-space: nowrap;
 }

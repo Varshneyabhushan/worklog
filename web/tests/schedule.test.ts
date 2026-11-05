@@ -42,13 +42,15 @@ describe("schedule", () => {
       expect(backwards.length).toBeGreaterThan(0);
    });
 
-   it("says when the day is free", () => {
+   it("says when the day is free, until it is", () => {
+      const meetings = [
+         m("2026-11-05T08:30:00Z"),
+         m("2026-11-05T09:30:00Z", "2026-11-05T10:00:00Z"),
+      ];
+      expect(freeFrom(meetings, tz, new Date("2026-11-05T09:00:00Z"))).toBe("15:30");
+      expect(freeFrom(meetings, tz, new Date("2026-11-05T10:01:00Z"))).toBeNull();
       expect(
-         freeFrom(
-            [m("2026-11-05T08:30:00Z"), m("2026-11-05T09:30:00Z", "2026-11-05T10:00:00Z")],
-            tz,
-         ),
-      ).toBe("15:30");
-      expect(freeFrom([m("2026-11-05T09:30:00Z", null, true)], tz)).toBeNull();
+         freeFrom([m("2026-11-05T09:30:00Z", null, true)], tz, new Date("2026-11-05T09:00:00Z")),
+      ).toBeNull();
    });
 });

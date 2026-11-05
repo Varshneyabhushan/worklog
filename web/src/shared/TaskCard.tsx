@@ -59,14 +59,31 @@ export function TaskCard({
             {showGroup && <span className="group">{task.displayGroup}</span>}
          </header>
          <div className="card-title">{title ?? task.title}</div>
-         <Pills task={task} today={today} now={now} />
+         <Pills task={task} today={today} now={now} showReview />
          {children}
       </article>
    );
 }
 
-export function Pills({ task, today, now }: { task: Task; today: string; now: Date }) {
+export function Pills({
+   task,
+   today,
+   now,
+   showReview,
+}: {
+   task: Task;
+   today: string;
+   now: Date;
+   showReview?: boolean;
+}) {
    const pills: ReactNode[] = [];
+   if (showReview && task.isInReview) {
+      pills.push(
+         <span key="review" className="pill review">
+            In review
+         </span>,
+      );
+   }
    if (task.isWaiting) {
       pills.push(
          <span key="wait" className="pill wait" title={task.blockedOn ?? undefined}>

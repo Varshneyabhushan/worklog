@@ -17,6 +17,9 @@ export function List({ tasks, today }: { tasks: Task[]; today: string }) {
                   <li key={task.id} className={child ? "tree-child" : undefined}>
                      <span className="stub">{task.id}</span>
                      <span className="tasks-row-title">
+                        {child && task.parentId && (
+                           <span className="visually-hidden">sub-task of {task.parentId} </span>
+                        )}
                         {orphan && task.parentId && (
                            <a className="parent" href={href.task(task.parentId)}>
                               ↳ {task.parentId}

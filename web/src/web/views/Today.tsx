@@ -17,7 +17,7 @@ export function Today() {
    const now = useNow(30_000);
 
    if (today.isPending) return <p className="muted">Loading today…</p>;
-   if (today.isError) return null;
+   if (!today.data) return null;
 
    const { needsYou, workNow, waiting } = planToday(today.data);
    const date = today.data.date;
@@ -115,7 +115,10 @@ function Schedule({ today, now }: { today: TodayData; now: Date }) {
    const hours = timelineHours(meetings, timeZone);
    const clock = clockOf(now.toISOString(), timeZone);
    const isToday = localDate(now.toISOString(), timeZone) === today.date;
-   const free = freeFrom(meetings, timeZone);
+   const free = freeFrom(meetings, timeZone, now);
+   const next = meetings.find(
+      (meeting) => !meeting.cancelled && meetingState(meeting, now) === "upcoming",
+   );
 
    return (
       <section className="today-panel schedule">
@@ -133,6 +136,7 @@ function Schedule({ today, now }: { today: TodayData; now: Date }) {
                            <MeetingSlot
                               key={meeting.id}
                               meeting={meeting}
+                              next={meeting === next}
                               now={now}
                               timeZone={timeZone}
                            />
@@ -156,10 +160,12 @@ function Schedule({ today, now }: { today: TodayData; now: Date }) {
 
 function MeetingSlot({
    meeting,
+   next,
    now,
    timeZone,
 }: {
    meeting: Meeting;
+   next: boolean;
    now: Date;
    timeZone: string;
 }) {
@@ -170,7 +176,7 @@ function MeetingSlot({
          {meeting.title}
          {!meeting.cancelled && state === "in_progress" && <span className="when">now</span>}
          {!meeting.cancelled && state === "upcoming" && (
-            <span className="when">{countdown(meeting.startsAt, now)}</span>
+            <span className={next ? "when next" : "when"}>{countdown(meeting.startsAt, now)}</span>
          )}
          {meeting.joinUrl && !meeting.cancelled && (
             <a href={meeting.joinUrl} target="_blank" rel="noreferrer">
