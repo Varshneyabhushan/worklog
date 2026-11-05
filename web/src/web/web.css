@@ -34,6 +34,10 @@ body {
    line-height: 1.2;
 }
 
+.masthead nav.seg {
+   margin-left: auto;
+}
+
 .agenda {
    flex-basis: 100%;
    display: flex;
@@ -307,6 +311,7 @@ button.quiet {
 }
 
 .tasks-row-title {
+   font-weight: 400;
    overflow-wrap: anywhere;
 }
 

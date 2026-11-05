@@ -65,6 +65,10 @@
    --seg-on: color-mix(in srgb, var(--ink) 12%, var(--surface));
 }
 
+:root[data-theme="light"] {
+   color-scheme: light;
+}
+
 * {
    box-sizing: border-box;
 }
@@ -201,7 +205,7 @@ textarea {
 }
 
 .card-title {
-   font-weight: 500;
+   font-weight: 400;
    overflow-wrap: anywhere;
 }
 

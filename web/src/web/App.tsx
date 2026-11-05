@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { longDay, shortDate } from "../shared/format";
 import { Agenda } from "./Agenda";
 import { api } from "./api";
 import { useLiveChanges } from "./live";
 import { href, useRoute, type Route } from "./router";
+import { applyTheme, readTheme, saveTheme, type ThemeChoice } from "./theme";
 import { Days } from "./views/Days";
 import { Tasks } from "./views/Tasks";
 import { TaskPage } from "./views/TaskPage";
@@ -14,6 +15,12 @@ const SWITCH: { views: Route["view"][]; label: string; to: string }[] = [
    { views: ["today"], label: "Today", to: href.today },
    { views: ["tasks", "task"], label: "Tasks", to: href.tasks() },
    { views: ["days"], label: "Days", to: href.days() },
+];
+
+const THEMES: { choice: ThemeChoice; label: string }[] = [
+   { choice: "system", label: "System" },
+   { choice: "light", label: "Light" },
+   { choice: "dark", label: "Dark" },
 ];
 
 export function App() {
@@ -41,6 +48,7 @@ export function App() {
                   </a>
                ))}
             </nav>
+            <ThemeSwitch />
             {route.view !== "today" && today.data && <Agenda today={today.data} />}
          </header>
          {today.data && today.data.unsignedDays.length > 0 && (
@@ -62,6 +70,29 @@ export function App() {
             {route.view === "task" && <TaskPage id={route.id} />}
             {route.view === "days" && <Days date={route.date} />}
          </main>
+      </div>
+   );
+}
+
+function ThemeSwitch() {
+   const [theme, setTheme] = useState(readTheme);
+   const choose = (choice: ThemeChoice) => {
+      setTheme(choice);
+      saveTheme(choice);
+      applyTheme(choice);
+   };
+   return (
+      <div className="seg theme-switch" role="group" aria-label="Theme">
+         {THEMES.map((item) => (
+            <button
+               key={item.choice}
+               type="button"
+               aria-pressed={theme === item.choice}
+               onClick={() => choose(item.choice)}
+            >
+               {item.label}
+            </button>
+         ))}
       </div>
    );
 }

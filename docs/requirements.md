@@ -222,7 +222,8 @@ Served by the service on `127.0.0.1`.
   the git commit.
 - **Days:** list of days, each with its notes and frozen Summary, read from the database,
   not the markdown.
-- Not in v1: editing meetings, settings, a theme toggle (follows the system).
+- **Theme:** System, Light or Dark from the masthead, remembered per browser; System follows the OS.
+- Not in v1: editing meetings, settings.
 
 ### 9.4 MCP App
 
