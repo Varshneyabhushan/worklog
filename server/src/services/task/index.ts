@@ -1,9 +1,9 @@
+import type { Actor } from "../../entities/actor";
 import {
    TASK_FIELDS,
    Task,
    TaskUndoError,
    formatTaskId,
-   type EventActor,
    type NewTask,
    type TaskField,
    type TaskProps,
@@ -29,7 +29,7 @@ export type TaskChanges = Partial<Pick<TaskProps, TaskField>>;
 export class TaskService {
    constructor(private readonly repo: TaskRepository) {}
 
-   create(fields: NewTaskFields, status: TaskStatus, at: Date, by: EventActor): Task {
+   create(fields: NewTaskFields, status: TaskStatus, at: Date, by: Actor): Task {
       const id = formatTaskId(this.repo.nextSequence());
       let task = Task.create({ ...fields, id, blockedOn: null }, status, at, by);
       // set as a change, so the wait has an event to date it from
@@ -51,17 +51,17 @@ export class TaskService {
       return this.repo.list(filter);
    }
 
-   move(id: string, status: TaskStatus, at: Date, by: EventActor): Task {
+   move(id: string, status: TaskStatus, at: Date, by: Actor): Task {
       return this.write(this.get(id).moveTo(status, at, by));
    }
 
-   reopen(id: string, to: TaskStatus, at: Date, by: EventActor): Task {
+   reopen(id: string, to: TaskStatus, at: Date, by: Actor): Task {
       const task = this.get(id);
       if (task.isOpen) throw new TaskNotReopenableError(id);
       return this.write(task.moveTo(to, at, by));
    }
 
-   edit(id: string, changes: TaskChanges, at: Date, by: EventActor): Task {
+   edit(id: string, changes: TaskChanges, at: Date, by: Actor): Task {
       const original = this.get(id);
       let task = original;
       for (const field of TASK_FIELDS) {
@@ -70,12 +70,12 @@ export class TaskService {
       return task === original ? original : this.write(task);
    }
 
-   record(id: string, data: UpdateEventData, at: Date, by: EventActor): Task {
+   record(id: string, data: UpdateEventData, at: Date, by: Actor): Task {
       return this.repo.save(this.get(id).record(data, at, by));
    }
 
    /** Undoes `eventId`, or the latest undoable change when it is null. */
-   undo(id: string, eventId: number | null, at: Date, by: EventActor): Task {
+   undo(id: string, eventId: number | null, at: Date, by: Actor): Task {
       const task = this.get(id);
       const target = eventId ?? task.lastUndoable?.id ?? null;
       if (target === null) throw new TaskUndoError(`${id} has no change to undo`);

@@ -1,4 +1,5 @@
-import { Update, type UpdateAuthor, type UpdateKind } from "../../entities/update";
+import type { Actor } from "../../entities/actor";
+import { Update, type UpdateKind } from "../../entities/update";
 import { assertValidUpdate } from "../../entities/update/validation";
 import { UpdateNotFoundError } from "./errors";
 import type { UpdateRepository } from "./models";
@@ -13,7 +14,7 @@ export interface UpdateChange {
 export class UpdateService {
    constructor(private readonly repo: UpdateRepository) {}
 
-   add(taskId: string, body: string, by: UpdateAuthor, at: Date, kind: UpdateKind): Update {
+   add(taskId: string, body: string, by: Actor, at: Date, kind: UpdateKind): Update {
       const update = { taskId, body, by, at, kind };
       assertValidUpdate({ id: 0, ...update });
       return this.repo.add(update);

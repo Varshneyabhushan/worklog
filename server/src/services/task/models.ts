@@ -1,9 +1,10 @@
+import type { Actor } from "../../entities/actor";
 import type { Task, TaskStatus } from "../../entities/task";
 
 export interface TaskListFilter {
    statuses?: TaskStatus[];
    tag?: string;
-   assignee?: string;
+   assignee?: Actor;
    parentId?: string;
    ids?: string[];
 }
