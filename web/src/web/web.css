@@ -456,3 +456,239 @@ dialog::backdrop {
       gap: 0.1rem;
    }
 }
+
+/* Today */
+
+.today-page {
+   max-width: 980px;
+   margin: 0 auto;
+   display: grid;
+   grid-template-columns: minmax(0, 560px) 300px;
+   justify-content: space-between;
+   align-items: start;
+   gap: 28px;
+}
+
+.today-page :is(.today-section, .today-panel) > h2 {
+   display: flex;
+   justify-content: space-between;
+   font-size: var(--fs-ui);
+   font-weight: 600;
+   margin: 0 0 8px;
+}
+
+.today-page :is(.today-section, .today-panel) > h2 .count {
+   color: var(--ink-faint);
+   font-weight: 500;
+}
+
+.today-section {
+   margin-bottom: 20px;
+}
+
+.today-page .stack {
+   display: grid;
+   gap: 8px;
+}
+
+.today-waiting {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   background: var(--surface);
+   border: 1px solid var(--rule);
+   border-radius: 8px;
+}
+
+.today-waiting li {
+   display: flex;
+   gap: 10px;
+   align-items: baseline;
+   padding: 8px 12px;
+   border-bottom: 1px solid var(--rule);
+   font-size: var(--fs-ui);
+}
+
+.today-waiting li:last-child {
+   border-bottom: 0;
+}
+
+.today-waiting .stub {
+   font-size: var(--fs-meta);
+   min-width: 44px;
+}
+
+.today-waiting-title {
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   color: inherit;
+   text-decoration: none;
+}
+
+.today-waiting-title:hover {
+   text-decoration: underline;
+}
+
+.today-waits-on {
+   margin-left: auto;
+   color: var(--wait);
+   font-size: var(--fs-meta);
+   white-space: nowrap;
+}
+
+.today-rail {
+   display: grid;
+   gap: 16px;
+}
+
+.today-panel {
+   background: var(--surface);
+   border: 1px solid var(--rule);
+   border-radius: 8px;
+   padding: 12px;
+}
+
+.today-slots {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+}
+
+.today-slot {
+   position: relative;
+   display: grid;
+   grid-template-columns: 40px 1fr;
+   gap: 8px;
+   min-height: 28px;
+   padding: 2px 0;
+   border-top: 1px solid var(--rule);
+   font-size: var(--fs-meta);
+}
+
+.today-slot .hour {
+   color: var(--ink-faint);
+   font-variant-numeric: tabular-nums;
+}
+
+.today-slot-meetings {
+   display: grid;
+   gap: 4px;
+}
+
+.today-meeting {
+   border-radius: 6px;
+   padding: 4px 8px;
+   background: var(--accent-soft);
+   border-left: 3px solid var(--accent);
+}
+
+.today-meeting time {
+   font-variant-numeric: tabular-nums;
+   color: var(--ink-soft);
+}
+
+.today-meeting .when,
+.today-meeting a {
+   margin-left: 6px;
+   color: var(--accent);
+   font-weight: 600;
+   text-decoration: none;
+}
+
+.today-meeting.over {
+   opacity: 0.6;
+}
+
+.today-meeting.cancelled {
+   text-decoration: line-through;
+   opacity: 0.5;
+}
+
+.today-now-line {
+   position: absolute;
+   left: 48px;
+   right: 0;
+   border-top: 2px solid var(--danger);
+   color: var(--danger);
+   font-size: var(--fs-meta);
+   line-height: 1;
+   padding-left: 4px;
+   pointer-events: none;
+}
+
+.today-free {
+   color: var(--ink-soft);
+   font-size: var(--fs-meta);
+   margin: 8px 0 0;
+}
+
+.today-tally {
+   display: flex;
+   gap: 14px;
+   font-size: var(--fs-ui);
+   margin: 0 0 10px;
+}
+
+.today-tally b {
+   font-size: var(--fs-title);
+   font-weight: 600;
+   color: var(--accent);
+}
+
+.today-log {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: 10px;
+   font-size: var(--fs-ui);
+}
+
+.today-log-head {
+   display: flex;
+   gap: 6px;
+   align-items: baseline;
+   font-weight: 500;
+}
+
+.today-log-head a {
+   color: inherit;
+   text-decoration: none;
+}
+
+.today-log-head .stub {
+   color: var(--ink-faint);
+   font-size: var(--fs-meta);
+   font-weight: 400;
+}
+
+.today-log .mark {
+   color: var(--ink-faint);
+   width: 12px;
+}
+
+.today-log .done .mark {
+   color: var(--done);
+}
+
+.today-log .clamp {
+   margin: 2px 0 0 18px;
+   color: var(--ink-soft);
+   font-size: var(--fs-meta);
+   display: -webkit-box;
+   -webkit-box-orient: vertical;
+   -webkit-line-clamp: 3;
+   overflow: hidden;
+}
+
+.today-log .clamp > * {
+   margin: 0;
+}
+
+@media (max-width: 800px) {
+   .today-page {
+      grid-template-columns: minmax(0, 1fr);
+   }
+}

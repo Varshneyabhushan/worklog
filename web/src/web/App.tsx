@@ -9,6 +9,7 @@ import { Board } from "./views/Board";
 import { Days } from "./views/Days";
 import { List } from "./views/List";
 import { TaskPage } from "./views/TaskPage";
+import { Today } from "./views/Today";
 
 const SWITCH: { views: Route["view"][]; label: string; to: string }[] = [
    { views: ["today"], label: "Today", to: href.today },
@@ -19,7 +20,11 @@ const SWITCH: { views: Route["view"][]; label: string; to: string }[] = [
 export function App() {
    useLiveChanges();
    const route = useRoute();
-   const today = useQuery({ queryKey: ["today"], queryFn: api.today });
+   const today = useQuery({
+      queryKey: ["today"],
+      queryFn: api.today,
+      refetchInterval: 60_000,
+   });
    const masthead = useStickyHeight();
 
    return (
@@ -53,7 +58,7 @@ export function App() {
             </p>
          )}
          <main>
-            {route.view === "today" && <Board />}
+            {route.view === "today" && <Today />}
             {route.view === "tasks" && (route.layout === "list" ? <List /> : <Board />)}
             {route.view === "task" && <TaskPage id={route.id} />}
             {route.view === "days" && <Days date={route.date} />}

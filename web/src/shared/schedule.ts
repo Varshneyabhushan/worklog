@@ -47,10 +47,18 @@ function endHour(meeting: Meeting, timeZone: string): number {
 }
 
 function hourOf(instant: string, timeZone: string): number {
-   const hour = new Intl.DateTimeFormat("en-GB", {
+   return clockOf(instant, timeZone).hour;
+}
+
+export function clockOf(instant: string, timeZone: string): { hour: number; minute: number } {
+   const [hour, minute] = new Intl.DateTimeFormat("en-GB", {
       timeZone,
       hour: "2-digit",
+      minute: "2-digit",
       hourCycle: "h23",
-   }).format(new Date(instant));
-   return Number(hour);
+   })
+      .format(new Date(instant))
+      .split(":")
+      .map(Number);
+   return { hour, minute };
 }

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import { localTime } from "../shared/format";
 import { countdown, meetingState } from "../shared/schedule";
 import type { Today } from "../shared/types";
+import { useNow } from "../shared/useNow";
 
 /** Today's meetings as one line under the date, kept current without a refetch. */
 export function Agenda({ today }: { today: Today }) {
@@ -45,13 +45,4 @@ export function Agenda({ today }: { today: Today }) {
          })}
       </ul>
    );
-}
-
-function useNow(every: number): Date {
-   const [now, setNow] = useState(() => new Date());
-   useEffect(() => {
-      const timer = setInterval(() => setNow(new Date()), every);
-      return () => clearInterval(timer);
-   }, [every]);
-   return now;
 }
