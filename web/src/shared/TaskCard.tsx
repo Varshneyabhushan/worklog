@@ -11,6 +11,7 @@ interface TaskCardProps {
    /** Opens a link; the MCP view routes links through the host. */
    onLink?: (url: string) => void;
    title?: ReactNode;
+   parentHref?: (id: string) => string;
    children?: ReactNode;
 }
 
@@ -22,6 +23,7 @@ export function TaskCard({
    focus,
    onLink,
    title,
+   parentHref,
    children,
 }: TaskCardProps) {
    const ref = chip(task);
@@ -36,6 +38,11 @@ export function TaskCard({
       <article className={`card${focus ? " focus" : ""}`}>
          <header className="card-head">
             <span className="stub">{task.id}</span>
+            {parentHref && task.parentId && (
+               <a className="parent" href={parentHref(task.parentId)}>
+                  ↳ {task.parentId}
+               </a>
+            )}
             {ref && <span className="chip">{ref}</span>}
             {link && (
                <a

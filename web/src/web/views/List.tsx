@@ -2,6 +2,7 @@ import { STATUS_LABELS } from "../../shared/format";
 import { Pills } from "../../shared/TaskCard";
 import type { Task } from "../../shared/types";
 import { href } from "../router";
+import { asTree } from "../taskTree";
 
 export function List({ tasks, today }: { tasks: Task[]; today: string }) {
    const now = new Date();
@@ -12,12 +13,17 @@ export function List({ tasks, today }: { tasks: Task[]; today: string }) {
          </p>
          {tasks.length > 0 && (
             <ul className="tasks-rows">
-               {tasks.map((task) => (
-                  <li key={task.id} className={task.parentId ? "sub" : undefined}>
+               {asTree(tasks).map(({ task, child, orphan }) => (
+                  <li key={task.id} className={child ? "tree-child" : undefined}>
                      <span className="stub">{task.id}</span>
-                     <a className="tasks-row-title" href={href.task(task.id)}>
-                        {task.title}
-                     </a>
+                     <span className="tasks-row-title">
+                        {orphan && task.parentId && (
+                           <a className="parent" href={href.task(task.parentId)}>
+                              ↳ {task.parentId}
+                           </a>
+                        )}
+                        <a href={href.task(task.id)}>{task.title}</a>
+                     </span>
                      <div>
                         <Pills task={task} today={today} now={now} />
                      </div>

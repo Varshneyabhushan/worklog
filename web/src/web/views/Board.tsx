@@ -2,6 +2,7 @@ import { useState, type DragEvent } from "react";
 import { TaskCard } from "../../shared/TaskCard";
 import type { Task, TaskStatus } from "../../shared/types";
 import { href } from "../router";
+import { asTree } from "../taskTree";
 import { useTaskMoves } from "../useTaskMoves";
 
 const COLUMNS: { status: TaskStatus; label: string; empty: string }[] = [
@@ -46,19 +47,20 @@ export function Board({ tasks, done, today }: { tasks: Task[]; done: Task[]; tod
                      {column.label} <span className="count">{shown.length}</span>
                   </h2>
                   {shown.length === 0 && <p className="empty">{column.empty}</p>}
-                  {shown.map((task) => (
+                  {asTree(shown).map(({ task, child, orphan }) => (
                      <div
                         key={task.id}
                         draggable
                         onDragStart={() => setDragging(task)}
                         onDragEnd={() => setDragging(null)}
-                        className={task.parentId ? "sub" : undefined}
+                        className={child ? "tree-child" : undefined}
                      >
                         <TaskCard
                            task={task}
                            today={today}
                            now={now}
                            showGroup
+                           parentHref={orphan ? href.task : undefined}
                            title={<a href={href.task(task.id)}>{task.title}</a>}
                         >
                            {task.isInReview && (
