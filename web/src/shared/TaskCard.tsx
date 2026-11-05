@@ -7,13 +7,23 @@ interface TaskCardProps {
    today: string;
    now: Date;
    showGroup?: boolean;
+   focus?: boolean;
    /** Opens a link; the MCP view routes links through the host. */
    onLink?: (url: string) => void;
    title?: ReactNode;
    children?: ReactNode;
 }
 
-export function TaskCard({ task, today, now, showGroup, onLink, title, children }: TaskCardProps) {
+export function TaskCard({
+   task,
+   today,
+   now,
+   showGroup,
+   focus,
+   onLink,
+   title,
+   children,
+}: TaskCardProps) {
    const ref = chip(task);
    const link = task.primaryLink;
    const openLink = (event: MouseEvent) => {
@@ -23,7 +33,10 @@ export function TaskCard({ task, today, now, showGroup, onLink, title, children 
    };
 
    return (
-      <article className={`card status-${task.status}`} data-priority={task.priority}>
+      <article
+         className={`card status-${task.status}${focus ? " focus" : ""}`}
+         data-priority={task.priority}
+      >
          <header className="card-head">
             <span className="stub">{task.id}</span>
             {ref && <span className="chip">{ref}</span>}
@@ -42,47 +55,47 @@ export function TaskCard({ task, today, now, showGroup, onLink, title, children 
             {showGroup && <span className="group">{task.displayGroup}</span>}
          </header>
          <div className="card-title">{title ?? task.title}</div>
-         <Badges task={task} today={today} now={now} />
+         <Pills task={task} today={today} now={now} />
          {children}
       </article>
    );
 }
 
-function Badges({ task, today, now }: { task: Task; today: string; now: Date }) {
-   const badges: ReactNode[] = [];
+function Pills({ task, today, now }: { task: Task; today: string; now: Date }) {
+   const pills: ReactNode[] = [];
    if (task.isWaiting) {
-      badges.push(
-         <span key="wait" className="badge wait" title={task.blockedOn ?? undefined}>
+      pills.push(
+         <span key="wait" className="pill wait" title={task.blockedOn ?? undefined}>
             ⌛ {task.waitingSince && <b>{age(task.waitingSince, now)}</b>} {task.blockedOn}
          </span>,
       );
    }
    if (task.priority === "high")
-      badges.push(
-         <span key="pri" className="badge high">
+      pills.push(
+         <span key="pri" className="pill high">
             high
          </span>,
       );
    if (task.due !== null) {
-      badges.push(
-         <span key="due" className={`badge due${isOverdue(task, today) ? " overdue" : ""}`}>
+      pills.push(
+         <span key="due" className={`pill due${isOverdue(task, today) ? " overdue" : ""}`}>
             due {shortDate(task.due)}
          </span>,
       );
    }
    if (task.reopenCount > 0) {
-      badges.push(
-         <span key="reopen" className="badge" title="times reopened">
+      pills.push(
+         <span key="reopen" className="pill" title="times reopened">
             ↺ {task.reopenCount}
          </span>,
       );
    }
    if (task.assignee !== "self") {
-      badges.push(
-         <span key="who" className="badge agent">
+      pills.push(
+         <span key="who" className="pill agent">
             {task.assignee}
          </span>,
       );
    }
-   return badges.length > 0 ? <div className="badges">{badges}</div> : null;
+   return pills.length > 0 ? <div className="pills">{pills}</div> : null;
 }
