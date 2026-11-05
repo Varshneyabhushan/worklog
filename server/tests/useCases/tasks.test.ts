@@ -120,6 +120,13 @@ describe("task use cases", () => {
       );
    });
 
+   it("records a routine's change as the system's", async () => {
+      const { useCases } = makeApp();
+      await useCases.createTask.execute(TASK);
+      const task = await useCases.editTask.execute({ id: "W-1", priority: "high", by: "routine" });
+      expect(task.events.at(-1)?.by).toEqual({ type: "system", name: "routine" });
+   });
+
    it("maps an illegal move to the entity's transition error", async () => {
       const { useCases } = makeApp();
       await useCases.createTask.execute(TASK);

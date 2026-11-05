@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { EVENT_ACTORS } from "../../entities/task";
-import { LinksSchema, PrioritySchema, TagsSchema } from "../shared/schemas";
+import { LinksSchema, PrioritySchema, TagsSchema, authorSchema } from "../shared/schemas";
 
 export const UpsertTaskFromSourceSchema = z.object({
    sourceKey: z.string(),
@@ -10,5 +9,5 @@ export const UpsertTaskFromSourceSchema = z.object({
    tags: TagsSchema.default([]),
    priority: PrioritySchema.default("normal"),
    status: z.enum(["backlog", "picked"]).default("backlog"),
-   by: z.enum(EVENT_ACTORS).default("routine"),
+   by: authorSchema("routine"),
 });

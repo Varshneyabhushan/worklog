@@ -1,4 +1,5 @@
-import { SELF, type Task } from "../../entities/task";
+import { SELF } from "../../entities/actor";
+import { type Task } from "../../entities/task";
 import type { TaskService } from "../../services/task";
 import type { UseCaseContext } from "../shared/context";
 import { parseInput } from "../shared/parseInput";

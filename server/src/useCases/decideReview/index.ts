@@ -1,3 +1,4 @@
+import { SELF } from "../../entities/actor";
 import type { Task } from "../../entities/task";
 import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";
@@ -24,10 +25,10 @@ export default class DecideReviewUseCase {
 
       const now = this.ctx.clock.now();
       if (comment !== undefined && comment.trim() !== "") {
-         const update = this.updates.add(id, comment, "self", now, "update");
-         this.tasks.record(id, { kind: "update_added", updateId: update.id }, now, "self");
+         const update = this.updates.add(id, comment, SELF, now, "update");
+         this.tasks.record(id, { kind: "update_added", updateId: update.id }, now, SELF);
       }
-      const task = this.tasks.move(id, decision, now, "self");
+      const task = this.tasks.move(id, decision, now, SELF);
       this.ctx.changes.publish({ kind: "task", id });
       return task;
    }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+   ActorRefSchema,
    ActorSchema,
    ClearableTextSchema,
    LinksSchema,
@@ -19,7 +20,7 @@ export const EditTaskSchema = z.object({
    tags: TagsSchema.optional(),
    parentId: TaskIdSchema.nullable().optional(),
    links: LinksSchema.optional(),
-   assignee: z.string().optional(),
+   assignee: ActorRefSchema.optional(),
    sourceKey: ClearableTextSchema.optional(),
    by: ActorSchema,
 });

@@ -1,4 +1,5 @@
-import { SELF, sourceKeyFromLinks, type Task } from "../../entities/task";
+import { SELF } from "../../entities/actor";
+import { sourceKeyFromLinks, type Task } from "../../entities/task";
 import type { Update } from "../../entities/update";
 import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";

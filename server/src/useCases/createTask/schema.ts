@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { SELF } from "../../entities/task";
+import { SELF } from "../../entities/actor";
 import {
+   ActorRefSchema,
    ActorSchema,
    ClearableTextSchema,
    LinksSchema,
@@ -20,7 +21,7 @@ export const CreateTaskSchema = z.object({
    tags: TagsSchema.default([]),
    parentId: TaskIdSchema.nullable().default(null),
    links: LinksSchema.default([]),
-   assignee: z.string().default(SELF),
+   assignee: ActorRefSchema.default(SELF),
    /** Omitted: taken from a ticket or PR link. Null: none. */
    sourceKey: ClearableTextSchema.optional(),
    importedFrom: ClearableTextSchema.default(null),

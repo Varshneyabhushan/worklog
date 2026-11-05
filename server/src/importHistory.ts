@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { config } from "./config";
+import { SELF } from "./entities/actor";
 import { sourceKeyFromLinks, type TaskStatus } from "./entities/task";
 import { dateOfFile, parseDayFile, type ParsedDay } from "./migration/dayFile";
 import { planImport, type ImportPlan } from "./migration/plan";
@@ -76,20 +77,20 @@ function apply(db: Db, plan: ImportPlan): Outcome {
                   tags: op.fields.tags,
                   parentId,
                   links: op.fields.links,
-                  assignee: "self",
+                  assignee: SELF,
                   sourceKey: null,
                   importedFrom: op.fields.importedFrom,
                },
                op.status,
                op.at,
-               "self",
+               SELF,
             );
             ids.set(op.key, task.id);
          } else {
             const id = ids.get(op.key);
             if (id === undefined) continue;
-            if (op.kind === "move") tasks.move(id, op.status, op.at, "self");
-            else tasks.edit(id, op.changes, op.at, "self");
+            if (op.kind === "move") tasks.move(id, op.status, op.at, SELF);
+            else tasks.edit(id, op.changes, op.at, SELF);
          }
       } catch (err) {
          failed.add(op.key);
@@ -100,7 +101,7 @@ function apply(db: Db, plan: ImportPlan): Outcome {
    for (const task of tasks.list({ statuses: ["backlog", "picked"] })) {
       const sourceKey = sourceKeyFromLinks(task.links);
       if (sourceKey !== null && tasks.findBySourceKey(sourceKey) === null) {
-         tasks.edit(task.id, { sourceKey }, task.events.at(-1)?.at ?? new Date(), "self");
+         tasks.edit(task.id, { sourceKey }, task.events.at(-1)?.at ?? new Date(), SELF);
       }
    }
 
