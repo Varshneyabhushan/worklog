@@ -35,24 +35,6 @@ body {
    line-height: 1.05;
 }
 
-.masthead nav {
-   display: flex;
-   gap: 1.25rem;
-}
-
-.masthead nav a {
-   color: var(--ink-soft);
-   text-decoration: none;
-   font-weight: 700;
-   padding-bottom: 0.15rem;
-   border-bottom: 2px solid transparent;
-}
-
-.masthead nav a[aria-current="page"] {
-   color: var(--ink);
-   border-bottom-color: var(--accent);
-}
-
 .agenda {
    flex-basis: 100%;
    display: flex;

@@ -10,10 +10,10 @@ import { Days } from "./views/Days";
 import { List } from "./views/List";
 import { TaskPage } from "./views/TaskPage";
 
-const NAV: { view: Route["view"]; label: string; to: string }[] = [
-   { view: "board", label: "Board", to: href.board },
-   { view: "list", label: "List", to: href.list },
-   { view: "days", label: "Days", to: href.days() },
+const SWITCH: { views: Route["view"][]; label: string; to: string }[] = [
+   { views: ["today"], label: "Today", to: href.today },
+   { views: ["tasks", "task"], label: "Tasks", to: href.tasks() },
+   { views: ["days"], label: "Days", to: href.days() },
 ];
 
 export function App() {
@@ -26,18 +26,18 @@ export function App() {
       <div className="shell">
          <header className="masthead" ref={masthead}>
             <h1 className="date">{today.data ? longDay(today.data.date) : "Worklog"}</h1>
-            <nav>
-               {NAV.map((item) => (
+            <nav className="seg" aria-label="Pages">
+               {SWITCH.map((item) => (
                   <a
-                     key={item.view}
+                     key={item.label}
                      href={item.to}
-                     aria-current={route.view === item.view ? "page" : undefined}
+                     aria-current={item.views.includes(route.view) ? "page" : undefined}
                   >
                      {item.label}
                   </a>
                ))}
             </nav>
-            {today.data && <Agenda today={today.data} />}
+            {route.view !== "today" && today.data && <Agenda today={today.data} />}
          </header>
          {today.data && today.data.unsignedDays.length > 0 && (
             <p className="banner" role="alert">
@@ -53,8 +53,8 @@ export function App() {
             </p>
          )}
          <main>
-            {route.view === "board" && <Board />}
-            {route.view === "list" && <List />}
+            {route.view === "today" && <Board />}
+            {route.view === "tasks" && (route.layout === "list" ? <List /> : <Board />)}
             {route.view === "task" && <TaskPage id={route.id} />}
             {route.view === "days" && <Days date={route.date} />}
          </main>

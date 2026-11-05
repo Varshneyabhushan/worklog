@@ -1,22 +1,29 @@
 import { useEffect, useState } from "react";
 
+export type TaskLayout = "board" | "list";
+
 export type Route =
-   | { view: "board" }
-   | { view: "list" }
+   | { view: "today" }
+   | { view: "tasks"; layout: TaskLayout | null }
    | { view: "task"; id: string }
    | { view: "days"; date: string | null };
 
 export function parseRoute(hash: string): Route {
-   const [view, param] = hash.replace(/^#\/?/, "").split("/");
-   if (view === "list") return { view: "list" };
+   const [path, query = ""] = hash.replace(/^#\/?/, "").split("?");
+   const [view, param] = path.split("/");
+   if (view === "board" || view === "list") return { view: "tasks", layout: view };
    if (view === "tasks" && param) return { view: "task", id: decodeURIComponent(param) };
+   if (view === "tasks") {
+      const layout = new URLSearchParams(query).get("view");
+      return { view: "tasks", layout: layout === "board" || layout === "list" ? layout : null };
+   }
    if (view === "days") return { view: "days", date: param ?? null };
-   return { view: "board" };
+   return { view: "today" };
 }
 
 export const href = {
-   board: "#/board",
-   list: "#/list",
+   today: "#/",
+   tasks: (layout?: TaskLayout) => (layout ? `#/tasks?view=${layout}` : "#/tasks"),
    task: (id: string) => `#/tasks/${id}`,
    days: (date?: string) => (date ? `#/days/${date}` : "#/days"),
 };
