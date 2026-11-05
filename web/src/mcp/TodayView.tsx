@@ -1,5 +1,5 @@
 import type { App } from "@modelcontextprotocol/ext-apps";
-import { useApp, useHostStyles } from "@modelcontextprotocol/ext-apps/react";
+import { useApp } from "@modelcontextprotocol/ext-apps/react";
 import { useState, type ReactNode } from "react";
 import { localTime, longDay, shortDate } from "../shared/format";
 import { withLegacyActors } from "../shared/legacyActors";
@@ -43,7 +43,6 @@ export function TodayView() {
          created.ontoolresult = (result) => show(result as ToolResult);
       },
    });
-   useHostStyles(app);
 
    function show(result: ToolResult) {
       const shown = todayOf(result);

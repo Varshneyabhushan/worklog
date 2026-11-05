@@ -207,24 +207,31 @@ Anything older than today is left out, except wait lengths.
 
 Served by the service on `127.0.0.1`.
 
-- **Board:** Backlog / Picked / In review / Done (today) columns, Waiting as a card badge,
-  drag between columns. Dragging out of In review is the UI-only review action.
-- **List:** the same tasks in sort order, filtered by tag, status, assignee and full-text search.
+- **Pages:** Today, Tasks and Days, switched from the masthead. The task page opens from any card.
+- **Today** (the default page): Needs you (tasks in review), Work on now (picked, not waiting)
+  and Waiting on others, with today's schedule and what's done so far beside them.
+- **Tasks:** Board and List on one page, with a toggle between them. Search, tag and assignee
+  filter both. The status toggles show in List only. Old `#/board` and `#/list` links open
+  Tasks in that view.
+  - **Board:** Backlog / Picked / In review / Done (today) columns, Waiting as a card badge,
+    drag between columns. Dragging out of In review is the UI-only review action.
+  - **List:** the same tasks in sort order, one compact row each.
 - **Task page:** title, editable description, fields, links, sub-tasks, updates timeline, add-update box.
 - **Day-end banner:** when an earlier day is not signed off. It points you to the night routine
   and does not close the day itself, because closing needs your approval of the Summary and
   the git commit.
-- **Day notes:** list of days, each with its notes and frozen Summary, read from the database,
+- **Days:** list of days, each with its notes and frozen Summary, read from the database,
   not the markdown.
 - Not in v1: editing meetings, settings, a theme toggle (follows the system).
 
 ### 9.4 MCP App
 
 A smaller version of the web UI rendered inside Claude: the `/today` view plus task cards
-carrying the UI-only review buttons. The `show_today` tool renders it; `decide_review` is
-marked app-only and also requires a key the service writes into the view's HTML, so a host
-without MCP Apps, which lists every tool, still cannot call it. Whether `/today` stays a separate
-pane or becomes this MCP App is decided once the Code tab is seen rendering it (see §11).
+carrying the UI-only review buttons. It always uses the web UI's dark palette, whatever the
+host's theme. The `show_today` tool renders it; `decide_review` is marked app-only and also
+requires a key the service writes into the view's HTML, so a host without MCP Apps, which
+lists every tool, still cannot call it. Whether `/today` stays a separate pane or becomes
+this MCP App is decided once the Code tab is seen rendering it (see §11).
 
 `show_today` tells the model one line of counts and hands the view today in the result's
 `_meta`; the view's URI carries a hash of its HTML (D14).

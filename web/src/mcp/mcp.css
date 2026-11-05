@@ -1,9 +1,7 @@
 body {
    margin: 0;
-   background: var(--color-background-primary, var(--paper));
-   color: var(--color-text-primary, var(--ink));
-   font-family: var(--font-sans, system-ui, sans-serif);
-   font-size: 14px;
+   background: var(--paper);
+   color: var(--ink);
 }
 
 .today {
@@ -14,23 +12,24 @@ body {
    display: flex;
    align-items: baseline;
    justify-content: space-between;
-   border-bottom: 2px solid currentColor;
+   border-bottom: 1px solid var(--rule);
    padding-bottom: 0.4rem;
 }
 
 .today-head h1 {
    margin: 0;
-   font-size: 1.4rem;
+   font-size: var(--fs-title);
    letter-spacing: -0.01em;
 }
 
 h2 {
-   font-size: 0.95rem;
+   font-size: var(--fs-ui);
+   font-weight: 600;
    margin: 1rem 0 0.5rem;
 }
 
 h3 {
-   font-size: 0.85rem;
+   font-size: var(--fs-meta);
    color: var(--ink-soft);
    margin: 0.6rem 0 0.35rem;
 }

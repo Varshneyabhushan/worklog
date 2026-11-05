@@ -46,6 +46,7 @@
 }
 
 :root[data-theme="dark"] {
+   color-scheme: dark;
    --paper: #141416;
    --surface: #1c1c1f;
    --ink: #ececee;
