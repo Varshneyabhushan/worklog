@@ -1,4 +1,5 @@
-import { UPDATE_AUTHORS, UPDATE_KINDS, type UpdateProps } from ".";
+import { assertValidActor } from "../actor/validation";
+import { UPDATE_KINDS, type UpdateProps } from ".";
 import { UpdateInvariantError } from "./errors";
 
 const MAX_BODY = 20_000;
@@ -14,12 +15,6 @@ export function assertValidBody(body: string): void {
    }
 }
 
-export function assertValidAuthor(by: string): void {
-   if (!(UPDATE_AUTHORS as readonly string[]).includes(by)) {
-      throw new UpdateInvariantError(`unknown author "${by}"`, "by", by);
-   }
-}
-
 export function assertValidKind(kind: string): void {
    if (!(UPDATE_KINDS as readonly string[]).includes(kind)) {
       throw new UpdateInvariantError(`unknown kind "${kind}"`, "kind", kind);
@@ -28,6 +23,6 @@ export function assertValidKind(kind: string): void {
 
 export function assertValidUpdate(update: UpdateProps): void {
    assertValidBody(update.body);
-   assertValidAuthor(update.by);
+   assertValidActor(update.by);
    assertValidKind(update.kind);
 }

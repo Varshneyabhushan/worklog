@@ -1,8 +1,6 @@
+import type { Actor } from "../actor";
 import type { UpdateKind } from "../update";
 import { isReopen, type TaskStatus } from "./status";
-
-export const EVENT_ACTORS = ["self", "routine"] as const;
-export type EventActor = (typeof EVENT_ACTORS)[number];
 
 export const TASK_FIELDS = [
    "title",
@@ -35,7 +33,7 @@ export interface TaskEventProps {
    /** Null until the repository saves the event. */
    id: number | null;
    at: Date;
-   by: EventActor;
+   by: Actor;
    /** Set on an undo: the id of the event this one reverses. */
    reverts: number | null;
    data: TaskEventData;

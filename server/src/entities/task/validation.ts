@@ -1,6 +1,8 @@
 import { isLocalDate } from "../../utils/dates";
 import { isHttpUrl, isSlug } from "../../utils/text";
-import { LINK_KINDS, SELF, type TaskLink, type TaskProps } from ".";
+import { type Actor, isAgent, SELF, sameActor } from "../actor";
+import { assertValidActor } from "../actor/validation";
+import { LINK_KINDS, type TaskLink, type TaskProps } from ".";
 import type { TaskEvent } from "./events";
 import { canTransition, type TaskStatus } from "./status";
 import { InvalidStatusTransitionError, TaskInvariantError } from "./errors";
@@ -65,10 +67,11 @@ export function assertValidWait(blockedOn: string | null): void {
    }
 }
 
-export function assertValidAssignee(assignee: string): void {
-   if (assignee !== SELF && !isSlug(assignee)) {
+export function assertValidAssignee(assignee: Actor): void {
+   assertValidActor(assignee);
+   if (!sameActor(assignee, SELF) && !isAgent(assignee)) {
       throw new TaskInvariantError(
-         `assignee is "${SELF}" or a lowercase-hyphenated agent name`,
+         "a task is assigned to the user or an agent",
          "assignee",
          assignee,
       );

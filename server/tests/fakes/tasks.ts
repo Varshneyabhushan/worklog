@@ -1,4 +1,5 @@
 import { Task, type NewTask, type TaskStatus } from "../../src/entities/task";
+import { SELF } from "../../src/entities/actor";
 
 export const CREATED_AT = new Date("2026-11-01T04:00:00Z");
 
@@ -24,13 +25,13 @@ export function makeTask({
          tags: [],
          parentId: null,
          links: [],
-         assignee: "self",
+         assignee: SELF,
          sourceKey: null,
          importedFrom: null,
          ...task,
       },
       status,
       createdAt,
-      "self",
+      SELF,
    );
 }

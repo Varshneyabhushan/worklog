@@ -1,12 +1,7 @@
+import type { Actor } from "../actor";
 import type { LocalDate } from "../../utils/dates";
 import { InvalidStatusTransitionError, TaskUndoError } from "./errors";
-import {
-   TaskEvent,
-   type EventActor,
-   type TaskEventData,
-   type TaskField,
-   type UpdateEventData,
-} from "./events";
+import { TaskEvent, type TaskEventData, type TaskField, type UpdateEventData } from "./events";
 import { canTransition, isOpen, type TaskStatus } from "./status";
 
 export * from "./errors";
@@ -25,7 +20,6 @@ export interface TaskLink {
    label: string | null;
 }
 
-export const SELF = "self";
 export const UNGROUPED = "Other";
 
 export interface TaskProps {
@@ -39,7 +33,7 @@ export interface TaskProps {
    tags: string[];
    parentId: string | null;
    links: TaskLink[];
-   assignee: string;
+   assignee: Actor;
    sourceKey: string | null;
    importedFrom: string | null;
    events: TaskEvent[];
@@ -54,7 +48,7 @@ export class Task {
       Object.assign(this, props);
    }
 
-   static create(task: NewTask, status: TaskStatus, at: Date, by: EventActor): Task {
+   static create(task: NewTask, status: TaskStatus, at: Date, by: Actor): Task {
       return new Task({ ...task, status, events: [] }).append(
          {},
          { kind: "created", status },
@@ -116,7 +110,7 @@ export class Task {
       return canTransition(this.status, status);
    }
 
-   moveTo(status: TaskStatus, at: Date, by: EventActor): Task {
+   moveTo(status: TaskStatus, at: Date, by: Actor): Task {
       if (!this.canMoveTo(status)) throw new InvalidStatusTransitionError(this.status, status);
       return this.append(
          { status },
@@ -127,7 +121,7 @@ export class Task {
    }
 
    /** Returns the task unchanged, with no event, when the value is already set. */
-   change<F extends TaskField>(field: F, value: TaskProps[F], at: Date, by: EventActor): Task {
+   change<F extends TaskField>(field: F, value: TaskProps[F], at: Date, by: Actor): Task {
       const from = this[field];
       if (JSON.stringify(from) === JSON.stringify(value)) return this;
       return this.append(
@@ -138,7 +132,7 @@ export class Task {
       );
    }
 
-   record(data: UpdateEventData, at: Date, by: EventActor): Task {
+   record(data: UpdateEventData, at: Date, by: Actor): Task {
       return this.append({}, data, at, by);
    }
 
@@ -157,7 +151,7 @@ export class Task {
    }
 
    /** Restores what a status or field change replaced; refused once the task has moved on. */
-   undo(eventId: number, at: Date, by: EventActor): Task {
+   undo(eventId: number, at: Date, by: Actor): Task {
       const target = this.events.find((event) => event.id === eventId);
       if (!target) throw new TaskUndoError(`${this.id} has no event ${eventId}`);
       if (this.events.some((event) => event.reverts === eventId)) {
@@ -209,7 +203,7 @@ export class Task {
       changes: Partial<TaskProps>,
       data: TaskEventData,
       at: Date,
-      by: EventActor,
+      by: Actor,
       reverts: number | null = null,
    ): Task {
       const event = new TaskEvent({ id: null, at, by, reverts, data });

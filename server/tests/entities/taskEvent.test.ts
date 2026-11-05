@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { ROUTINE } from "../../src/entities/actor";
 import { TaskEvent, type TaskEventData, type TaskStatus } from "../../src/entities/task";
 
 const event = (data: TaskEventData) =>
    new TaskEvent({
       id: 1,
       at: new Date("2026-11-03T04:00:00Z"),
-      by: "routine",
+      by: ROUTINE,
       reverts: null,
       data,
    });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SELF, ROUTINE, type Actor } from "../../src/entities/actor";
 import {
    InvalidStatusTransitionError,
    Task,
@@ -28,6 +29,8 @@ import {
    assertValidWait,
 } from "../../src/entities/task/validation";
 import { CREATED_AT, makeTask } from "../fakes/tasks";
+
+const AGENT: Actor = { type: "claude", name: "investigator" };
 
 const TODAY = "2026-11-03";
 const at = (iso: string) => new Date(iso);
@@ -75,7 +78,7 @@ describe("status transitions", () => {
 describe("moveTo", () => {
    it("records the move as an event and leaves the original as it was", () => {
       const task = makeTask({ status: "picked" });
-      const done = task.moveTo("done", at("2026-11-02T10:00:00Z"), "self");
+      const done = task.moveTo("done", at("2026-11-02T10:00:00Z"), SELF);
 
       expect(task.status).toBe("picked");
       expect(done.status).toBe("done");
@@ -87,7 +90,7 @@ describe("moveTo", () => {
    });
 
    it("refuses a move the table doesn't allow", () => {
-      expect(() => makeTask({ status: "done" }).moveTo("in_review", new Date(), "self")).toThrow(
+      expect(() => makeTask({ status: "done" }).moveTo("in_review", new Date(), SELF)).toThrow(
          InvalidStatusTransitionError,
       );
    });
@@ -100,17 +103,17 @@ describe("times come from the history", () => {
 
    it("gives pickedAt only while picked, and resets it on a re-pick", () => {
       const repicked = makeTask({ status: "backlog" })
-         .moveTo("picked", at("2026-11-01T05:00:00Z"), "self")
-         .moveTo("backlog", at("2026-11-01T06:00:00Z"), "self")
-         .moveTo("picked", at("2026-11-02T05:00:00Z"), "self");
+         .moveTo("picked", at("2026-11-01T05:00:00Z"), SELF)
+         .moveTo("backlog", at("2026-11-01T06:00:00Z"), SELF)
+         .moveTo("picked", at("2026-11-02T05:00:00Z"), SELF);
 
       expect(repicked.pickedAt).toEqual(at("2026-11-02T05:00:00Z"));
-      expect(repicked.moveTo("in_review", at("2026-11-02T09:00:00Z"), "self").pickedAt).toBeNull();
+      expect(repicked.moveTo("in_review", at("2026-11-02T09:00:00Z"), SELF).pickedAt).toBeNull();
    });
 
    it("clears doneAt on a reopen and counts the reopen", () => {
-      const done = makeTask().moveTo("done", at("2026-11-02T10:00:00Z"), "self");
-      const reopened = done.moveTo("picked", at("2026-11-03T04:00:00Z"), "routine");
+      const done = makeTask().moveTo("done", at("2026-11-02T10:00:00Z"), SELF);
+      const reopened = done.moveTo("picked", at("2026-11-03T04:00:00Z"), ROUTINE);
 
       expect(done.doneAt).toEqual(at("2026-11-02T10:00:00Z"));
       expect(reopened.doneAt).toBeNull();
@@ -122,18 +125,18 @@ describe("times come from the history", () => {
          "blockedOn",
          "OpenVPN access",
          at("2026-11-02T06:00:00Z"),
-         "self",
+         SELF,
       );
 
       expect(waiting.isWaiting).toBe(true);
       expect(waiting.waitingSince).toEqual(at("2026-11-02T06:00:00Z"));
-      expect(waiting.change("blockedOn", null, new Date(), "self").waitingSince).toBeNull();
+      expect(waiting.change("blockedOn", null, new Date(), SELF).waitingSince).toBeNull();
    });
 });
 
 describe("change and record", () => {
    it("records a field change with its old and new value", () => {
-      const task = makeTask().change("tags", ["pfg"], at("2026-11-02T06:00:00Z"), "self");
+      const task = makeTask().change("tags", ["pfg"], at("2026-11-02T06:00:00Z"), SELF);
 
       expect(task.tags).toEqual(["pfg"]);
       expect(task.events.at(-1)?.data).toEqual({
@@ -146,11 +149,11 @@ describe("change and record", () => {
 
    it("writes no event when the value is already set", () => {
       const task = makeTask({ tags: ["pfg"] });
-      expect(task.change("tags", ["pfg"], new Date(), "self")).toBe(task);
+      expect(task.change("tags", ["pfg"], new Date(), SELF)).toBe(task);
    });
 
    it("records update events without changing the task's fields", () => {
-      const task = makeTask().record({ kind: "update_added", updateId: 7 }, new Date(), "self");
+      const task = makeTask().record({ kind: "update_added", updateId: 7 }, new Date(), SELF);
       expect(task.events.at(-1)?.data).toEqual({ kind: "update_added", updateId: 7 });
       expect(task.status).toBe("picked");
    });
@@ -195,7 +198,7 @@ describe("serialising", () => {
       const task = makeTask({ tags: ["pfg"] }).moveTo(
          "in_review",
          at("2026-11-02T09:00:00Z"),
-         "self",
+         SELF,
       );
       expect(JSON.parse(JSON.stringify(task))).toMatchObject({
          id: "W-1",
@@ -247,12 +250,12 @@ describe("task invariants", () => {
          tags: ["skill-evals"],
          links: [{ kind: "pr", url: "https://github.com/org/repo/pull/31", label: null }],
          due: "2026-11-06",
-         assignee: "investigator",
+         assignee: AGENT,
          sourceKey: "gh:org/repo#31",
          parentId: "W-2",
       })
-         .change("blockedOn", "OpenVPN access", at("2026-11-02T06:00:00Z"), "self")
-         .moveTo("done", at("2026-11-02T10:00:00Z"), "self");
+         .change("blockedOn", "OpenVPN access", at("2026-11-02T06:00:00Z"), SELF)
+         .moveTo("done", at("2026-11-02T10:00:00Z"), SELF);
       expect(() => assertValidTask(task)).not.toThrow();
    });
 
@@ -275,7 +278,7 @@ describe("task invariants", () => {
       ],
       ["impossible due date", () => assertValidDue("2026-02-30"), "due"],
       ["blank wait reason", () => assertValidWait(" "), "blockedOn"],
-      ["bad assignee", () => assertValidAssignee("Claude Code"), "assignee"],
+      ["bad assignee", () => assertValidAssignee(ROUTINE), "assignee"],
       ["bad source key", () => assertValidSourceKey("FDE-447"), "sourceKey"],
       ["own parent", () => assertValidParent({ id: "W-1", parentId: "W-1" }), "parentId"],
    ])("rejects %s", (_name, check, field) => {
@@ -291,7 +294,7 @@ describe("task invariants", () => {
 
 describe("history invariants", () => {
    const event = (data: TaskEventData, iso = "2026-11-02T06:00:00Z") =>
-      new TaskEvent({ id: 1, at: at(iso), by: "self", reverts: null, data });
+      new TaskEvent({ id: 1, at: at(iso), by: SELF, reverts: null, data });
    const created = event({ kind: "created", status: "backlog" }, "2026-11-01T04:00:00Z");
 
    it("accepts a history that replays to the current status", () => {
