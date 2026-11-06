@@ -120,6 +120,11 @@ combinable with tags, status, assignee and a date range.
 - One run per task at a time. Its start and finish are events on the task; the board shows a
   task being worked on. A run cut short by the service stopping is closed as interrupted when it
   starts again.
+- Every turn, an answer or a question, comes back to you in review. Besides done and back to
+  picked, review offers **Reply**: your comment is posted, and the task goes back to picked and
+  to the agent of the last run. The agent's next turn continues its session on the task, sent
+  only what was posted since its last turn began.
+- Assigning a task to an agent that has worked on it before continues that session the same way.
 - The session can be reopened with `claude --resume <session>`; anything posted from there is
   yours.
 
@@ -300,5 +305,4 @@ Done 03-11-2026 with `src/importHistory.ts`: every day file, not just the open i
 | Pushing the notes repo to its remote | none needed; separate work |
 | Timesheet skill reading from the MCP | the report keeps its headings meanwhile |
 | Runs for Codex agents | the runner takes an engine per agent type (§3.6) |
-| Replying to an agent on its task | each run's session ID is on its finish event |
 | Work sessions and claims on a task | not modelled yet; updates are append-only, so concurrent writers cannot clobber each other |

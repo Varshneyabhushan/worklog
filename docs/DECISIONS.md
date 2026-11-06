@@ -231,6 +231,24 @@ events already say which are going.
 
 ---
 
+## D17 — Every agent turn comes back in review; replying hands it back
+
+**Choice:** an agent's turn always ends with the task in review and assigned to the user,
+whether the agent answered or asked. Review gains a third decision, reply: the user's comment
+is posted, the task goes to picked and back to the last run's agent, and the next run resumes
+that agent's session with what was posted since its last turn began.
+
+**Why:** the runner cannot tell a question from an answer reliably. `--json-schema` is ignored
+for an agent whose `tools:` list leaves out its tool, and a marker line depends on the agent
+remembering it. With one rule the user reads every turn anyway, and the review queue is the
+list of tasks waiting on them.
+
+**Rejected:** a marker line that keeps the task with the agent, waiting on the user;
+structured output; resuming on any comment, which would make a note to self a message to the
+agent.
+
+---
+
 ## Open decisions / TODO
 
 - Verify that Codex connects to HTTP MCP.

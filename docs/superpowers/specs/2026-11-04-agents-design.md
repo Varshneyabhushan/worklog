@@ -123,16 +123,17 @@ server while `worklog-read` and the rest stay. What a run may do is set by the a
 Runs work in `<data>/runs/<task>/`, which keeps each run's JSON, stop after 30 minutes and are
 capped at $5. The service calls the CLI by its full path, as systemd's PATH lacks it.
 
-### Phase 4 — Conversations with an agent
+### Phase 4 — Conversations with an agent (built 06-11-2026)
 
-1. An agent that needs something from the user ends its turn with the question. The runner
-   posts it as the agent's comment and the task **waits on the user**, still assigned to the
-   agent, instead of going to review.
-2. A comment the user posts on a task assigned to an agent is a reply: the runner resumes the
-   agent's session (`claude -p --resume <session>`) with it, plus any other comments posted since
-   the last turn, and posts the answer.
-3. When the agent says it is finished, the task goes to review and back to the user, as in
-   phase 3.
+1. Every turn, answer or question, ends with the task in review and back with the user (D17):
+   the runner cannot reliably tell the two apart, since `--json-schema` is ignored for an agent
+   whose `tools:` list leaves out its tool.
+2. In review the user can **reply**: their comment is posted, the task goes to picked and back
+   to the last run's agent, and the runner resumes the agent's session
+   (`claude -p --resume <session> --agent <name>`) with what was posted since its last turn
+   began.
+3. Assigning the task to that agent again later resumes the same way; a different agent starts
+   its own session.
 4. Each agent comment shows the command to open its session directly. A session the user
    resumes themselves writes as the user.
 
