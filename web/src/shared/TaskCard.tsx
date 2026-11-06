@@ -113,5 +113,12 @@ export function Pills({
       );
    }
    if (!isSelf(task.assignee)) pills.push(<ActorBadge key="who" who={task.assignee} />);
+   if (task.activeRun) {
+      pills.push(
+         <span key="run" className="pill running" title="The agent is working on it">
+            working · {age(task.activeRun.at, now)}
+         </span>,
+      );
+   }
    return pills.length > 0 ? <div className="pills">{pills}</div> : null;
 }

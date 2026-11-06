@@ -247,6 +247,18 @@ textarea {
    color: color-mix(in srgb, var(--agent) 60%, var(--ink));
 }
 
+.pill.running {
+   background: var(--review-bg);
+   color: var(--review);
+   animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+   50% {
+      opacity: 0.55;
+   }
+}
+
 .markdown {
    line-height: 1.55;
    overflow-wrap: anywhere;
@@ -272,6 +284,7 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
    * {
       transition: none !important;
+      animation: none !important;
    }
 }
 

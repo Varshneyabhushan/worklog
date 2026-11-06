@@ -55,6 +55,12 @@ export function describeEvent(event: TaskEvent): string | null {
          return data.to === "comment"
             ? "turned an update into a comment"
             : "turned a comment into an update";
+      case "run_started":
+         return "started working on it";
+      case "run_finished":
+         if (data.outcome === "answered") return "answered";
+         if (data.outcome === "interrupted") return "stopped: the service stopped mid-run";
+         return "stopped: the run failed";
       default:
          return null;
    }

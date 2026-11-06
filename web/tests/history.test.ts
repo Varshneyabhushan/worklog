@@ -24,6 +24,14 @@ describe("history", () => {
       expect(describeEvent(event(data))).toBe("assignee: you to fde-investigator");
    });
 
+   it("describes an agent's run", () => {
+      expect(describeEvent(event({ kind: "run_started" }))).toBe("started working on it");
+      expect(describeEvent(event({ kind: "run_finished", outcome: "answered" }))).toBe("answered");
+      expect(describeEvent(event({ kind: "run_finished", outcome: "failed" }))).toBe(
+         "stopped: the run failed",
+      );
+   });
+
    it("describes status and field changes", () => {
       expect(describeEvent(event({ kind: "status_changed", from: "picked", to: "done" }))).toBe(
          "moved: Picked to Done",

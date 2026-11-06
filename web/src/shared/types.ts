@@ -59,6 +59,7 @@ export interface Task {
    doneAt: string | null;
    waitingSince: string | null;
    reopenCount: number;
+   activeRun: TaskEvent | null;
 }
 
 export interface Update {
