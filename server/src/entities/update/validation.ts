@@ -2,13 +2,13 @@ import { assertValidActor } from "../actor/validation";
 import { UPDATE_KINDS, type UpdateProps } from ".";
 import { UpdateInvariantError } from "./errors";
 
-const MAX_BODY = 20_000;
+export const MAX_UPDATE_BODY = 20_000;
 
 export function assertValidBody(body: string): void {
    if (body.trim() === "") throw new UpdateInvariantError("an update needs a body", "body", body);
-   if (body.length > MAX_BODY) {
+   if (body.length > MAX_UPDATE_BODY) {
       throw new UpdateInvariantError(
-         `an update is at most ${MAX_BODY} characters`,
+         `an update is at most ${MAX_UPDATE_BODY} characters`,
          "body",
          body.length,
       );

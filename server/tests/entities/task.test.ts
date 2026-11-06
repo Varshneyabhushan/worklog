@@ -5,6 +5,7 @@ import {
    Task,
    TaskEvent,
    TaskInvariantError,
+   TaskRunConflictError,
    canTransition,
    compareForPlan,
    formatTaskId,
@@ -156,6 +157,37 @@ describe("change and record", () => {
       const task = makeTask().record({ kind: "update_added", updateId: 7 }, new Date(), SELF);
       expect(task.events.at(-1)?.data).toEqual({ kind: "update_added", updateId: 7 });
       expect(task.status).toBe("picked");
+   });
+});
+
+describe("runs", () => {
+   const FINISH = { outcome: "answered", sessionId: "s-1", durationMs: 1000, updateId: 3 } as const;
+
+   it("starts a run as the agent and finishes it under the same name", () => {
+      const running = makeTask({ assignee: AGENT }).startRun(at("2026-11-02T06:00:00Z"), AGENT);
+      expect(running.activeRun?.by).toEqual(AGENT);
+
+      const finished = running.finishRun(FINISH, at("2026-11-02T06:05:00Z"));
+      expect(finished.activeRun).toBeNull();
+      expect(finished.events.at(-1)).toMatchObject({
+         by: AGENT,
+         data: { kind: "run_finished", ...FINISH },
+      });
+      expect(() => assertValidTask(finished)).not.toThrow();
+   });
+
+   it("refuses a second run while one is going, and a finish with none", () => {
+      const running = makeTask().startRun(new Date(), AGENT);
+      expect(() => running.startRun(new Date(), AGENT)).toThrow(TaskRunConflictError);
+      expect(() => makeTask().finishRun(FINISH, new Date())).toThrow(TaskRunConflictError);
+   });
+
+   it("rejects a history that starts a run inside another", () => {
+      const started = makeTask().startRun(new Date(), AGENT);
+      const doubled = new Task({ ...started, events: [...started.events, started.events[1]] });
+      expect(() => assertValidHistory(doubled.events, doubled.status)).toThrow(
+         "runs start and finish in turn",
+      );
    });
 });
 

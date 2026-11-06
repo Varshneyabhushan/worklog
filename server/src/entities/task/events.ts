@@ -23,11 +23,25 @@ export type UpdateEventData =
    | { kind: "update_kind_changed"; updateId: number; to: UpdateKind }
    | { kind: "update_deleted"; updateId: number };
 
+export const RUN_OUTCOMES = ["answered", "failed", "interrupted"] as const;
+export type RunOutcome = (typeof RUN_OUTCOMES)[number];
+
+export interface RunFinish {
+   outcome: RunOutcome;
+   sessionId: string | null;
+   durationMs: number | null;
+   /** The comment that carries the agent's answer or the failure. */
+   updateId: number | null;
+}
+
+export type RunEventData = { kind: "run_started" } | ({ kind: "run_finished" } & RunFinish);
+
 export type TaskEventData =
    | { kind: "created"; status: TaskStatus }
    | { kind: "status_changed"; from: TaskStatus; to: TaskStatus }
    | { kind: "field_changed"; field: TaskField; from: unknown; to: unknown }
-   | UpdateEventData;
+   | UpdateEventData
+   | RunEventData;
 
 export interface TaskEventProps {
    /** Null until the repository saves the event. */

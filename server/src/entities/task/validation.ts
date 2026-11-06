@@ -98,7 +98,10 @@ export function assertValidTransition(from: TaskStatus, to: TaskStatus): void {
    if (!canTransition(from, to)) throw new InvalidStatusTransitionError(from, to);
 }
 
-/** The history must start with "created", run forward in time, and replay to the current status. */
+/**
+ * The history must start with "created", run forward in time, replay to the current status, and
+ * never start a run while one is going.
+ */
 export function assertValidHistory(events: TaskEvent[], status: TaskStatus): void {
    const [first, ...rest] = events;
    if (first?.data.kind !== "created") {
@@ -107,6 +110,7 @@ export function assertValidHistory(events: TaskEvent[], status: TaskStatus): voi
 
    let current = first.data.status;
    let previousAt = first.at;
+   let running = false;
    for (const event of rest) {
       if (event.at < previousAt) {
          throw new TaskInvariantError("events are in time order", "events", event);
@@ -115,6 +119,12 @@ export function assertValidHistory(events: TaskEvent[], status: TaskStatus): voi
 
       if (event.data.kind === "created") {
          throw new TaskInvariantError("a task is created once", "events", event);
+      }
+      if (event.data.kind === "run_started" || event.data.kind === "run_finished") {
+         if (running !== (event.data.kind === "run_finished")) {
+            throw new TaskInvariantError("runs start and finish in turn", "events", event);
+         }
+         running = !running;
       }
       if (event.data.kind === "status_changed") {
          // an undo restores the earlier status, which the forward table needn't allow

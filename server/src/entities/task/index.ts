@@ -1,7 +1,13 @@
 import type { Actor } from "../actor";
 import type { LocalDate } from "../../utils/dates";
-import { InvalidStatusTransitionError, TaskUndoError } from "./errors";
-import { TaskEvent, type TaskEventData, type TaskField, type UpdateEventData } from "./events";
+import { InvalidStatusTransitionError, TaskRunConflictError, TaskUndoError } from "./errors";
+import {
+   TaskEvent,
+   type RunFinish,
+   type TaskEventData,
+   type TaskField,
+   type UpdateEventData,
+} from "./events";
 import { canTransition, isOpen, type TaskStatus } from "./status";
 
 export * from "./errors";
@@ -102,6 +108,14 @@ export class Task {
       return this.events.filter((event) => event.isReopen).length;
    }
 
+   /** The start of the agent run still going on this task, if one is. */
+   get activeRun(): TaskEvent | null {
+      const last = this.latest(
+         ({ data }) => data.kind === "run_started" || data.kind === "run_finished",
+      );
+      return last?.data.kind === "run_started" ? last : null;
+   }
+
    get unsavedEvents(): TaskEvent[] {
       return this.events.filter((event) => event.id === null);
    }
@@ -134,6 +148,18 @@ export class Task {
 
    record(data: UpdateEventData, at: Date, by: Actor): Task {
       return this.append({}, data, at, by);
+   }
+
+   startRun(at: Date, agent: Actor): Task {
+      if (this.activeRun) throw new TaskRunConflictError(`${this.id} already has a run going`);
+      return this.append({}, { kind: "run_started" }, at, agent);
+   }
+
+   /** Recorded as the agent that started the run. */
+   finishRun(finish: RunFinish, at: Date): Task {
+      const run = this.activeRun;
+      if (!run) throw new TaskRunConflictError(`${this.id} has no run going`);
+      return this.append({}, { kind: "run_finished", ...finish }, at, run.by);
    }
 
    /** The latest saved status or field change that hasn't been undone, nor is itself an undo. */
@@ -196,6 +222,7 @@ export class Task {
          doneAt: this.doneAt,
          waitingSince: this.waitingSince,
          reopenCount: this.reopenCount,
+         activeRun: this.activeRun,
       };
    }
 
