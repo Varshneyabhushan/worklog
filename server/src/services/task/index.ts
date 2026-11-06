@@ -5,6 +5,7 @@ import {
    TaskUndoError,
    formatTaskId,
    type NewTask,
+   type RunFinish,
    type TaskField,
    type TaskProps,
    type TaskStatus,
@@ -72,6 +73,14 @@ export class TaskService {
 
    record(id: string, data: UpdateEventData, at: Date, by: Actor): Task {
       return this.repo.save(this.get(id).record(data, at, by));
+   }
+
+   startRun(id: string, at: Date, agent: Actor): Task {
+      return this.write(this.get(id).startRun(at, agent));
+   }
+
+   finishRun(id: string, finish: RunFinish, at: Date): Task {
+      return this.write(this.get(id).finishRun(finish, at));
    }
 
    /** Undoes `eventId`, or the latest undoable change when it is null. */
