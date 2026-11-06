@@ -1,3 +1,4 @@
+import { sameActor } from "../../entities/actor";
 import type { Task } from "../../entities/task";
 import type { AgentEngine, AgentReply } from "../../integrations/ClaudeCode";
 import type { TaskService } from "../../services/task";
@@ -6,10 +7,13 @@ import type { UseCaseContext } from "../shared/context";
 import { parseInput } from "../shared/parseInput";
 import { closeRun } from "../shared/runs";
 import { InvalidRunAgentInputError, TaskNotRunnableError } from "./errors";
-import { runFooter, runPrompt } from "./prompt";
+import { replyPrompt, runFooter, runPrompt } from "./prompt";
 import { RunAgentSchema } from "./schema";
 
-/** One turn of the task's agent: its final message becomes its comment, and the task comes back. */
+/**
+ * One turn of the task's agent, continuing its earlier session on the task if it has one: its
+ * final message becomes its comment, and the task comes back.
+ */
 export default class RunAgentUseCase {
    constructor(
       private readonly tasks: TaskService,
@@ -26,14 +30,23 @@ export default class RunAgentUseCase {
          throw new TaskNotRunnableError(`${id} is not assigned to a Claude agent`);
       }
 
-      const prompt = runPrompt(task, this.updates.listByTask(id), this.ctx.timeZone);
-      this.tasks.startRun(id, this.ctx.clock.now(), agent, null);
+      const history = this.updates.listByTask(id);
+      const session = task.lastSession(agent);
+      const prompt = session
+         ? replyPrompt(
+              task,
+              history.filter((u) => u.at >= session.startedAt && !sameActor(u.by, agent)),
+              this.ctx.timeZone,
+           )
+         : runPrompt(task, history, this.ctx.timeZone);
+      const resume = session?.sessionId ?? null;
+      this.tasks.startRun(id, this.ctx.clock.now(), agent, resume);
       this.ctx.changes.publish({ kind: "task", id });
 
       let reply: AgentReply | null = null;
       let failure: string | null;
       try {
-         reply = await this.claude.run({ agent: agent.name, taskId: id, prompt });
+         reply = await this.claude.run({ agent: agent.name, taskId: id, prompt, resume });
          failure = reply.error ?? (reply.answer.trim() === "" ? "the agent gave no answer" : null);
       } catch (err) {
          failure = err instanceof Error ? err.message : String(err);

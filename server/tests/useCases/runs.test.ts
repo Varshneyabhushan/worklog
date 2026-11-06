@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SELF } from "../../src/entities/actor";
 import { AgentRunFailedError } from "../../src/integrations/ClaudeCode";
+import {
+   InvalidDecideReviewInputError,
+   NoAgentToReplyToError,
+} from "../../src/useCases/decideReview/errors";
 import { TaskNotRunnableError } from "../../src/useCases/runAgent/errors";
 import { INVESTIGATOR, TASK, makeApp } from "../fakes/app";
 
@@ -29,7 +33,7 @@ describe("agent runs", () => {
       const task = await useCases.runAgent.execute({ id });
 
       const [request] = claude.requests;
-      expect(request).toMatchObject({ agent: "fde-investigator", taskId: id });
+      expect(request).toMatchObject({ agent: "fde-investigator", taskId: id, resume: null });
       expect(request.prompt).toContain(`# ${TASK.title}`);
       expect(request.prompt).toContain("- ticket: https://linear.app/acme/issue/FDE-12/fonts");
       expect(request.prompt).toContain("the user · update\n\nCustomer says fonts are off.");
@@ -107,6 +111,65 @@ describe("agent runs", () => {
       };
       const task = await useCases.runAgent.execute({ id });
       expect(task.events.at(-1)?.data).toMatchObject({ kind: "status_changed", to: "in_review" });
+   });
+
+   it("carries a conversation: a reply from review resumes the session with only what is new", async () => {
+      const { useCases, claude, clock, id } = await assigned();
+      clock.set("2026-11-03T05:00:00Z");
+      await useCases.runAgent.execute({ id });
+
+      clock.set("2026-11-03T06:00:00Z");
+      const handed = await useCases.decideReview.execute({
+         id,
+         decision: "reply",
+         comment: "It is the Pro plan; check the font license.",
+      });
+      expect(handed.status).toBe("picked");
+      expect(handed.assignee).toEqual(AGENT);
+      expect(await useCases.listPendingRuns.execute()).toEqual([id]);
+
+      clock.set("2026-11-03T06:01:00Z");
+      const task = await useCases.runAgent.execute({ id });
+      const second = claude.requests[1];
+      expect(second.resume).toBe("s-1");
+      expect(second.prompt).toContain("It is the Pro plan; check the font license.");
+      expect(second.prompt).not.toContain("Customer says fonts are off.");
+      expect(second.prompt).not.toContain("The ticket is about the brand kit's fonts.");
+      expect(task.events.filter((e) => e.data.kind === "run_started").at(-1)?.data).toEqual({
+         kind: "run_started",
+         resumes: "s-1",
+      });
+      expect(task.status).toBe("in_review");
+
+      const reply = (await useCases.getTask.execute({ id })).updates.find((u) =>
+         u.body.startsWith("It is the Pro plan"),
+      );
+      expect(reply).toMatchObject({ kind: "comment", by: SELF });
+   });
+
+   it("resumes the session when the task is assigned to the agent again", async () => {
+      const { useCases, claude, clock, id } = await assigned();
+      clock.set("2026-11-03T05:00:00Z");
+      await useCases.runAgent.execute({ id });
+      clock.set("2026-11-03T06:00:00Z");
+      await useCases.decideReview.execute({ id, decision: "picked", comment: "Still open." });
+      await useCases.editTask.execute({ id, assignee: AGENT });
+      await useCases.runAgent.execute({ id });
+
+      expect(claude.requests[1].resume).toBe("s-1");
+      expect(claude.requests[1].prompt).toContain("Still open.");
+   });
+
+   it("refuses a reply without a comment, or with no agent to reply to", async () => {
+      const { useCases } = makeApp();
+      const task = await useCases.createTask.execute({ ...TASK, status: "picked" });
+      await useCases.moveTask.execute({ id: task.id, status: "in_review" });
+      await expect(
+         useCases.decideReview.execute({ id: task.id, decision: "reply", comment: " " }),
+      ).rejects.toThrow(InvalidDecideReviewInputError);
+      await expect(
+         useCases.decideReview.execute({ id: task.id, decision: "reply", comment: "Go on." }),
+      ).rejects.toThrow(NoAgentToReplyToError);
    });
 
    it("refuses a task that is not assigned to a Claude agent", async () => {

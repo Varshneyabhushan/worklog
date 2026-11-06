@@ -24,7 +24,12 @@ const engine = (fake: { bin: string; runsDir: string }, timeoutMs = 10_000) =>
       maxBudgetUsd: 5,
    });
 
-const REQUEST = { agent: "fde-investigator", taskId: "W-7", prompt: "Look into W-7." };
+const REQUEST = {
+   agent: "fde-investigator",
+   taskId: "W-7",
+   prompt: "Look into W-7.",
+   resume: null,
+};
 
 describe("Claude Code engine", () => {
    it("runs the agent in the task's folder with the prompt on stdin, and reads its answer", async () => {
@@ -47,6 +52,7 @@ describe("Claude Code engine", () => {
          "--output-format",
       ]);
       expect(seen.argv).toContain("mcp__worklog");
+      expect(seen.argv).not.toContain("--resume");
       expect(JSON.parse(fs.readFileSync(path.join(fake.runsDir, "mcp.json"), "utf-8"))).toEqual({
          mcpServers: { "worklog-read": { type: "http", url: "http://127.0.0.1:8765/mcp/read" } },
       });
@@ -60,6 +66,13 @@ describe("Claude Code engine", () => {
       expect(fs.readdirSync(path.join(fake.runsDir, "W-7")).some((f) => f.endsWith(".json"))).toBe(
          true,
       );
+   });
+
+   it("continues the agent's earlier session when given one", async () => {
+      const fake = fakeClaude(`
+         console.log(JSON.stringify({ subtype: "success", result: process.argv.slice(2).join(" ") }));`);
+      const reply = await engine(fake).run({ ...REQUEST, resume: "s-1" });
+      expect(reply.answer).toMatch(/--agent fde-investigator .*--resume s-1$/);
    });
 
    it("reports a turn the engine marks as failed", async () => {

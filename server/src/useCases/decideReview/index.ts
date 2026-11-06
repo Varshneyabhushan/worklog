@@ -4,7 +4,11 @@ import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";
 import type { UseCaseContext } from "../shared/context";
 import { parseInput } from "../shared/parseInput";
-import { InvalidDecideReviewInputError, TaskNotInReviewError } from "./errors";
+import {
+   InvalidDecideReviewInputError,
+   NoAgentToReplyToError,
+   TaskNotInReviewError,
+} from "./errors";
 import { DecideReviewSchema } from "./schema";
 
 /** The user's call on a task in review. Exposed only to the UI, never as a model-visible tool. */
@@ -21,14 +25,22 @@ export default class DecideReviewUseCase {
          input,
          InvalidDecideReviewInputError,
       );
-      if (!this.tasks.get(id).isInReview) throw new TaskNotInReviewError(id);
+      if (decision === "reply" && (comment ?? "").trim() === "") {
+         throw new InvalidDecideReviewInputError("a reply needs a comment");
+      }
+      const current = this.tasks.get(id);
+      if (!current.isInReview) throw new TaskNotInReviewError(id);
+      const agent = decision === "reply" ? current.lastRunAgent : null;
+      if (decision === "reply" && agent === null) throw new NoAgentToReplyToError(id);
 
       const now = this.ctx.clock.now();
       if (comment !== undefined && comment.trim() !== "") {
-         const update = this.updates.add(id, comment, SELF, now, "update");
+         const kind = decision === "reply" ? "comment" : "update";
+         const update = this.updates.add(id, comment, SELF, now, kind);
          this.tasks.record(id, { kind: "update_added", updateId: update.id }, now, SELF);
       }
-      const task = this.tasks.move(id, decision, now, SELF);
+      let task = this.tasks.move(id, decision === "done" ? "done" : "picked", now, SELF);
+      if (agent !== null) task = this.tasks.edit(id, { assignee: agent }, now, SELF);
       this.ctx.changes.publish({ kind: "task", id });
       return task;
    }

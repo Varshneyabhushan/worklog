@@ -9,3 +9,9 @@ export class TaskNotInReviewError extends ConflictError {
       super(`${id} is not in review`);
    }
 }
+
+export class NoAgentToReplyToError extends ConflictError {
+   constructor(readonly id: string) {
+      super(`no agent has worked on ${id}, so there is no one to reply to`);
+   }
+}

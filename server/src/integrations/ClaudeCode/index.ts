@@ -9,6 +9,8 @@ export interface AgentRunRequest {
    agent: string;
    taskId: string;
    prompt: string;
+   /** The session to continue, when the agent has worked on the task before. */
+   resume: string | null;
 }
 
 export interface AgentReply {
@@ -51,14 +53,14 @@ interface ClaudeJson {
 export default class ClaudeCode implements AgentEngine {
    constructor(private readonly settings: ClaudeCodeSettings) {}
 
-   run({ agent, taskId, prompt }: AgentRunRequest): Promise<AgentReply> {
+   run({ agent, taskId, prompt, resume }: AgentRunRequest): Promise<AgentReply> {
       const { bin, runsDir, timeoutMs } = this.settings;
       const workDir = path.join(runsDir, taskId);
       fs.mkdirSync(workDir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
       // the flags below take several values each, so the prompt goes on stdin, not after them
-      const child = spawn(bin, this.args(agent), {
+      const child = spawn(bin, this.args(agent, resume), {
          cwd: workDir,
          env: { ...process.env, PATH: this.path() },
          stdio: ["pipe", "pipe", "pipe"],
@@ -103,7 +105,7 @@ export default class ClaudeCode implements AgentEngine {
       });
    }
 
-   private args(agent: string): string[] {
+   private args(agent: string, resume: string | null): string[] {
       const mcpConfig = path.join(this.settings.runsDir, "mcp.json");
       fs.writeFileSync(
          mcpConfig,
@@ -126,6 +128,7 @@ export default class ClaudeCode implements AgentEngine {
          "mcp__worklog",
          "--allowedTools",
          `mcp__${READ_SERVER}`,
+         ...(resume === null ? [] : ["--resume", resume]),
       ];
    }
 
