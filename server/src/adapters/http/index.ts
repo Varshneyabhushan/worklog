@@ -42,7 +42,13 @@ export default function createHttpApp(deps: HttpDependencies): Express {
    app.use("/api/meetings", createMeetingsRouter(useCases, logger));
    app.use("/api", createViewsRouter(useCases, logger));
 
-   if (deps.staticDir !== null) app.use(express.static(deps.staticDir));
+   if (deps.staticDir !== null) {
+      // assets carry a hash per build; the HTML naming them must be revalidated, or a deploy goes unseen
+      const revalidateHtml = (res: express.Response, file: string) => {
+         if (file.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
+      };
+      app.use(express.static(deps.staticDir, { setHeaders: revalidateHtml }));
+   }
 
    app.use((req, res) => {
       fail(res, 404, { code: "NOT_FOUND", message: `no route ${req.method} ${req.path}` });
