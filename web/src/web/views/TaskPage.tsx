@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ActorBadge, actorKey, isSelf } from "../../shared/actors";
 import { chip, localDate, localTime, shortDate, STATUS_LABELS } from "../../shared/format";
 import { Markdown } from "../../shared/markdown";
@@ -14,6 +14,7 @@ import {
    type Update,
 } from "../../shared/types";
 import { useAction } from "../actions";
+import { agentSummary, completeMention, mentionAt, mentionMatches, mentionRef } from "../agents";
 import { api, type TaskPatch } from "../api";
 import { timeline } from "../history";
 import { href } from "../router";
@@ -273,13 +274,53 @@ function Description({ task, onSave }: { task: Task; onSave: (text: string) => P
 function AddUpdate({ onAdd }: { onAdd: (body: string, kind: Update["kind"]) => Promise<boolean> }) {
    const [body, setBody] = useState("");
    const [kind, setKind] = useState<Update["kind"]>("update");
+   const [caret, setCaret] = useState(0);
+   const [active, setActive] = useState(0);
+   const [dismissed, setDismissed] = useState<number | null>(null);
+   const box = useRef<HTMLTextAreaElement>(null);
+   const placeCaret = useRef<number | null>(null);
    const agents = useQuery({ queryKey: ["agents"], queryFn: api.agents });
-   const mention = (agent: Agent) => {
-      const names = agents.data?.filter((other) => other.name === agent.name) ?? [];
-      const ref = names.length > 1 ? `${agent.type}/${agent.name}` : agent.name;
-      setBody((text) => `@${ref} ${text}`);
+   const all = agents.data ?? [];
+
+   const draft = mentionAt(body, caret);
+   const matches = draft && draft.start !== dismissed ? mentionMatches(all, draft.query) : [];
+   const open = matches.length > 0;
+   const chosen = Math.min(active, matches.length - 1);
+
+   useLayoutEffect(() => {
+      if (placeCaret.current === null || !box.current) return;
+      box.current.setSelectionRange(placeCaret.current, placeCaret.current);
+      setCaret(placeCaret.current);
+      placeCaret.current = null;
+   }, [body]);
+
+   const complete = (agent: Agent) => {
+      if (!draft) return;
+      const next = completeMention(body, draft, caret, mentionRef(agent, all));
+      placeCaret.current = next.caret;
+      setBody(next.text);
+      setKind("comment");
+      box.current?.focus();
+   };
+   const prefix = (agent: Agent) => {
+      setBody((text) => `@${mentionRef(agent, all)} ${text}`);
       setKind("comment");
    };
+   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (!open || !draft) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+         const step = event.key === "ArrowDown" ? 1 : -1;
+         setActive((chosen + step + matches.length) % matches.length);
+      } else if (event.key === "Enter" || event.key === "Tab") {
+         complete(matches[chosen]);
+      } else if (event.key === "Escape") {
+         setDismissed(draft.start);
+      } else {
+         return;
+      }
+      event.preventDefault();
+   };
+
    return (
       <form
          className="add-update"
@@ -291,27 +332,63 @@ function AddUpdate({ onAdd }: { onAdd: (body: string, kind: Update["kind"]) => P
             }
          }}
       >
-         <textarea
-            rows={3}
-            placeholder={
-               kind === "update"
-                  ? "What changed? It goes into today's Summary."
-                  : "A comment on this task, kept out of the Summary. @agent hands the task to it."
-            }
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            aria-label="New update"
-         />
-         {agents.data && agents.data.length > 0 && (
+         <div className="mention-field">
+            <textarea
+               ref={box}
+               rows={3}
+               placeholder={
+                  kind === "update"
+                     ? "What changed? It goes into today's Summary."
+                     : "A comment on this task, kept out of the Summary. @agent hands the task to it."
+               }
+               value={body}
+               onChange={(event) => {
+                  setBody(event.target.value);
+                  setCaret(event.target.selectionStart);
+                  setActive(0);
+               }}
+               onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+               onKeyDown={onKeyDown}
+               onBlur={() => draft && setDismissed(draft.start)}
+               onFocus={() => setDismissed(null)}
+               aria-label="New update"
+               role="combobox"
+               aria-expanded={open}
+               aria-controls="mention-list"
+               aria-autocomplete="list"
+               aria-activedescendant={open ? `mention-${chosen}` : undefined}
+            />
+            {open && (
+               <ul className="mention-list" id="mention-list" role="listbox">
+                  {matches.map((agent, index) => (
+                     <li
+                        key={actorKey(agent)}
+                        id={`mention-${index}`}
+                        role="option"
+                        aria-selected={index === chosen}
+                        onMouseDown={(event) => {
+                           event.preventDefault();
+                           complete(agent);
+                        }}
+                        onMouseEnter={() => setActive(index)}
+                     >
+                        <ActorBadge who={agent} color={agent.color} />
+                        <span className="muted small">{agentSummary(agent.description)}</span>
+                     </li>
+                  ))}
+               </ul>
+            )}
+         </div>
+         {all.length > 0 && (
             <div className="mentions">
                <span className="muted small">Hand it to</span>
-               {agents.data.map((agent) => (
+               {all.map((agent) => (
                   <button
                      key={actorKey(agent)}
                      type="button"
                      className="quiet"
                      title={`Mention @${agent.name}: the task goes to it with this comment`}
-                     onClick={() => mention(agent)}
+                     onClick={() => prefix(agent)}
                   >
                      <ActorBadge who={agent} color={agent.color} />
                   </button>

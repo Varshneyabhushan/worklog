@@ -26,3 +26,43 @@ export function agentWork(agent: Agent, open: Task[]): AgentWork {
       ),
    };
 }
+
+export interface MentionDraft {
+   start: number;
+   query: string;
+}
+
+/** The mention being typed just before the caret: the server's mention pattern, cut off mid-name. */
+export function mentionAt(text: string, caret: number): MentionDraft | null {
+   const match = /(?<![\w@./-])@((?:[a-z]+\/)?[\w.-]*)$/.exec(text.slice(0, caret));
+   return match ? { start: match.index, query: match[1] } : null;
+}
+
+/** `name`, or `type/name` when another agent shares the name. */
+export function mentionRef(agent: Agent, agents: Agent[]): string {
+   const shared = agents.filter((other) => other.name === agent.name).length > 1;
+   return shared ? `${agent.type}/${agent.name}` : agent.name;
+}
+
+/** Agents whose name starts with the query first, then those that only contain it. */
+export function mentionMatches(agents: Agent[], query: string): Agent[] {
+   const q = query.toLowerCase();
+   const key = (agent: Agent) => `${agent.type}/${agent.name}`.toLowerCase();
+   const starts = (agent: Agent) =>
+      agent.name.toLowerCase().startsWith(q) || key(agent).startsWith(q);
+   const hits = agents.filter((agent) => key(agent).includes(q));
+   return [...hits.filter(starts), ...hits.filter((agent) => !starts(agent))];
+}
+
+export function completeMention(
+   text: string,
+   draft: MentionDraft,
+   caret: number,
+   ref: string,
+): { text: string; caret: number } {
+   const inserted = `@${ref} `;
+   return {
+      text: text.slice(0, draft.start) + inserted + text.slice(caret).replace(/^ /, ""),
+      caret: draft.start + inserted.length,
+   };
+}

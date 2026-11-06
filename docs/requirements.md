@@ -249,7 +249,7 @@ Served by the service on `127.0.0.1`.
     drag between columns. Dragging out of In review is the UI-only review action.
   - **List:** the same tasks in sort order, one compact row each.
 - **Task page:** title, editable description, fields, links, sub-tasks, updates timeline, add-update box
-  with a chip per agent that starts the text with its mention. A task an agent answered offers
+  with a chip per agent that starts the text with its mention, and agents suggested as you type `@`. A task an agent answered offers
   Reply in review.
 - **Agents:** each agent from the agents folders with its icon, colour, engine and description,
   the open tasks assigned to it (and whether it is working), and those it answered that wait in
