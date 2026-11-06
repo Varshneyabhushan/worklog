@@ -48,7 +48,7 @@ export const api = {
    editTask: (id: string, patch: TaskPatch) => call<Task>("PATCH", `/api/tasks/${id}`, patch),
    move: (id: string, status: TaskStatus) =>
       call<Task>("POST", `/api/tasks/${id}/move`, { status }),
-   review: (id: string, decision: "done" | "picked", comment?: string) =>
+   review: (id: string, decision: "done" | "picked" | "reply", comment?: string) =>
       call<Task>("POST", `/api/tasks/${id}/review`, { decision, comment }),
    reopen: (id: string, to: "picked" | "backlog", reason: string) =>
       call<Task>("POST", `/api/tasks/${id}/reopen`, { to, reason }),

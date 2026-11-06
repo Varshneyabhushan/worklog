@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { Task, TaskStatus } from "../shared/types";
+import type { Actor, Task, TaskStatus } from "../shared/types";
 import { useAction } from "./actions";
 import { api } from "./api";
 import { planMove } from "./moves";
 import { PromptDialog, type PromptRequest } from "./PromptDialog";
 
-/** Moves a task, asking for the review comment or reopen reason the service needs. */
+/** Moves a task or replies to its agent, asking for the comment or reason the service needs. */
 export function useTaskMoves() {
    const act = useAction();
    const [request, setRequest] = useState<PromptRequest | null>(null);
@@ -38,6 +38,16 @@ export function useTaskMoves() {
       }
    };
 
+   const reply = (task: Task, agent: Actor) =>
+      setRequest({
+         title: `Reply to ${agent.name} on ${task.id}`,
+         label: "Your reply; the task goes back to the agent",
+         confirm: "Reply",
+         required: true,
+         onSubmit: (comment) =>
+            void act(() => api.review(task.id, "reply", comment), `Sent to ${agent.name}`),
+      });
+
    const dialog = <PromptDialog request={request} onClose={() => setRequest(null)} />;
-   return { perform, dialog };
+   return { perform, reply, dialog };
 }

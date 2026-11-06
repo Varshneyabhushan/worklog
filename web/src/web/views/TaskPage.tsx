@@ -48,7 +48,7 @@ export function TaskPage({ id }: { id: string }) {
    const detail = useQuery({ queryKey: ["task", id], queryFn: () => api.task(id) });
    const today = useQuery({ queryKey: ["today"], queryFn: api.today });
    const act = useAction();
-   const { perform, dialog } = useTaskMoves();
+   const { perform, reply, dialog } = useTaskMoves();
 
    if (detail.isPending) return <p className="muted">Loading {id}…</p>;
    if (detail.isError) return <p className="muted">{detail.error.message}</p>;
@@ -82,6 +82,11 @@ export function TaskPage({ id }: { id: string }) {
                      {action.label}
                   </button>
                ))}
+               {task.isInReview && task.lastRunAgent && (
+                  <button onClick={() => reply(task, task.lastRunAgent!)}>
+                     Reply to {task.lastRunAgent.name}
+                  </button>
+               )}
                <button onClick={() => act(() => api.undo(task.id), "Undone")}>
                   Undo last change
                </button>

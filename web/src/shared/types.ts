@@ -60,6 +60,7 @@ export interface Task {
    waitingSince: string | null;
    reopenCount: number;
    activeRun: TaskEvent | null;
+   lastRunAgent: Actor | null;
 }
 
 export interface Update {
