@@ -21,3 +21,10 @@ export class Update {
       Object.assign(this, props);
    }
 }
+
+const MENTION = /(?<![\w@./-])@((?:[a-z]+\/)?[A-Za-z0-9][A-Za-z0-9_.-]*)/g;
+
+/** The `@name` and `@type/name` mentions in a body, in order, without trailing full stops. */
+export function mentionsIn(body: string): string[] {
+   return [...body.matchAll(MENTION)].map((match) => match[1].replace(/\.+$/, ""));
+}
