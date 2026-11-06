@@ -137,6 +137,10 @@ capped at $5. The service calls the CLI by its full path, as systemd's PATH lack
 4. Each agent comment shows the command to open its session directly. A session the user
    resumes themselves writes as the user.
 
+Added after phase 4 (06-11-2026, D18): mentioning an agent in a comment hands it the task, so
+its turn starts with the user's words; and an Agents page lists each agent with what it is
+working on and what waits for the user.
+
 ### Phase 5 — The runner, for Codex agents
 
 `codex exec` with the agent's `developer_instructions` and `model` taken from its TOML, the

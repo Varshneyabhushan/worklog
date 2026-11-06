@@ -125,6 +125,11 @@ combinable with tags, status, assignee and a date range.
   to the agent of the last run. The agent's next turn continues its session on the task, sent
   only what was posted since its last turn began.
 - Assigning a task to an agent that has worked on it before continues that session the same way.
+- **Mentions:** anything you post on an open task that mentions an agent (`@name`, or
+  `@type/name` when a Claude and a Codex agent share the name) hands the task to it, so its turn
+  starts with your comment. A task in review stays in review while it works. An `@word` that
+  names no agent is plain text; mentions by routines and agents hand nothing over. Refused:
+  two agents in one post, an ambiguous name, a closed task, and the agent already working on it.
 - The session can be reopened with `claude --resume <session>`; anything posted from there is
   yours.
 
@@ -234,7 +239,7 @@ Anything older than today is left out, except wait lengths.
 
 Served by the service on `127.0.0.1`.
 
-- **Pages:** Today, Tasks and Days, switched from the masthead. The task page opens from any card.
+- **Pages:** Today, Tasks, Days and Agents, switched from the masthead. The task page opens from any card.
 - **Today** (the default page): Needs you (tasks in review), Work on now (picked, not waiting)
   and Waiting on others, with today's schedule and what's done so far beside them.
 - **Tasks:** Board and List on one page, with a toggle between them. Search, tag and assignee
@@ -243,7 +248,12 @@ Served by the service on `127.0.0.1`.
   - **Board:** Backlog / Picked / In review / Done (today) columns, Waiting as a card badge,
     drag between columns. Dragging out of In review is the UI-only review action.
   - **List:** the same tasks in sort order, one compact row each.
-- **Task page:** title, editable description, fields, links, sub-tasks, updates timeline, add-update box.
+- **Task page:** title, editable description, fields, links, sub-tasks, updates timeline, add-update box
+  with a chip per agent that starts the text with its mention. A task an agent answered offers
+  Reply in review.
+- **Agents:** each agent from the agents folders with its icon, colour, engine and description,
+  the open tasks assigned to it (and whether it is working), and those it answered that wait in
+  review.
 - **Day-end banner:** when an earlier day is not signed off. It points you to the night routine
   and does not close the day itself, because closing needs your approval of the Summary and
   the git commit.

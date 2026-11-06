@@ -249,6 +249,22 @@ agent.
 
 ---
 
+## D18 — Mentioning an agent hands it the task
+
+**Choice:** a post by the user that mentions one agent assigns the task to it, recorded as the
+user's change; the runner then starts or resumes the agent as for any assignment. A task in
+review stays there while the agent works.
+
+**Why:** an assignment alone gives the agent no word on what is wanted; a comment that names it
+says both in one step, and reusing the assignment keeps one way to start a run. Leaving review
+stays the user's decision on the review buttons, which a model-written `add_comment` must not
+reach.
+
+**Rejected:** mentions that leave the assignee alone and start a run beside it; parsing
+mentions by routines and agents, which would let agents hand work to each other unseen.
+
+---
+
 ## Open decisions / TODO
 
 - Verify that Codex connects to HTTP MCP.
