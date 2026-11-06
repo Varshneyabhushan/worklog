@@ -446,7 +446,7 @@ button.quiet {
 
 .timeline > li {
    display: grid;
-   grid-template-columns: 6.5rem auto 1fr;
+   grid-template-columns: 6.5rem auto minmax(0, 1fr);
    gap: 8px;
    align-items: baseline;
    padding: 4px 12px;
