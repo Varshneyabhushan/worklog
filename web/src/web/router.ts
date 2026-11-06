@@ -6,7 +6,8 @@ export type Route =
    | { view: "today" }
    | { view: "tasks"; layout: TaskLayout | null }
    | { view: "task"; id: string }
-   | { view: "days"; date: string | null };
+   | { view: "days"; date: string | null }
+   | { view: "agents" };
 
 export function parseRoute(hash: string): Route {
    const [path, query = ""] = hash.replace(/^#\/?/, "").split("?");
@@ -18,6 +19,7 @@ export function parseRoute(hash: string): Route {
       return { view: "tasks", layout: layout === "board" || layout === "list" ? layout : null };
    }
    if (view === "days") return { view: "days", date: param ?? null };
+   if (view === "agents") return { view: "agents" };
    return { view: "today" };
 }
 
@@ -26,6 +28,7 @@ export const href = {
    tasks: (layout?: TaskLayout) => (layout ? `#/tasks?view=${layout}` : "#/tasks"),
    task: (id: string) => `#/tasks/${id}`,
    days: (date?: string) => (date ? `#/days/${date}` : "#/days"),
+   agents: "#/agents",
 };
 
 export function useRoute(): Route {

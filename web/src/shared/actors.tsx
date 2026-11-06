@@ -1,7 +1,12 @@
 import type { CSSProperties } from "react";
 import type { Actor, ActorType } from "./types";
 
-const ICONS: Record<ActorType, string> = { user: "●", system: "⚙", claude: "✳", codex: "❯" };
+export const ACTOR_ICONS: Record<ActorType, string> = {
+   user: "●",
+   system: "⚙",
+   claude: "✳",
+   codex: "❯",
+};
 
 export const isSelf = (who: Actor) => who.type === "user";
 
@@ -17,7 +22,7 @@ export function ActorBadge({ who, color }: { who: Actor; color?: string | null }
          style={color ? ({ "--agent": color } as CSSProperties) : undefined}
          title={isSelf(who) ? "you" : `${who.type} · ${who.name}`}
       >
-         <span aria-hidden="true">{ICONS[who.type]}</span> {actorLabel(who)}
+         <span aria-hidden="true">{ACTOR_ICONS[who.type]}</span> {actorLabel(who)}
       </span>
    );
 }

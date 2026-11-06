@@ -7,6 +7,7 @@ import { TaskCard } from "../../shared/TaskCard";
 import {
    PRIORITIES,
    type Actor,
+   type Agent,
    type Priority,
    type Task,
    type TaskStatus,
@@ -272,6 +273,13 @@ function Description({ task, onSave }: { task: Task; onSave: (text: string) => P
 function AddUpdate({ onAdd }: { onAdd: (body: string, kind: Update["kind"]) => Promise<boolean> }) {
    const [body, setBody] = useState("");
    const [kind, setKind] = useState<Update["kind"]>("update");
+   const agents = useQuery({ queryKey: ["agents"], queryFn: api.agents });
+   const mention = (agent: Agent) => {
+      const names = agents.data?.filter((other) => other.name === agent.name) ?? [];
+      const ref = names.length > 1 ? `${agent.type}/${agent.name}` : agent.name;
+      setBody((text) => `@${ref} ${text}`);
+      setKind("comment");
+   };
    return (
       <form
          className="add-update"
@@ -288,12 +296,28 @@ function AddUpdate({ onAdd }: { onAdd: (body: string, kind: Update["kind"]) => P
             placeholder={
                kind === "update"
                   ? "What changed? It goes into today's Summary."
-                  : "A comment on this task, kept out of the Summary."
+                  : "A comment on this task, kept out of the Summary. @agent hands the task to it."
             }
             value={body}
             onChange={(event) => setBody(event.target.value)}
             aria-label="New update"
          />
+         {agents.data && agents.data.length > 0 && (
+            <div className="mentions">
+               <span className="muted small">Hand it to</span>
+               {agents.data.map((agent) => (
+                  <button
+                     key={actorKey(agent)}
+                     type="button"
+                     className="quiet"
+                     title={`Mention @${agent.name}: the task goes to it with this comment`}
+                     onClick={() => mention(agent)}
+                  >
+                     <ActorBadge who={agent} color={agent.color} />
+                  </button>
+               ))}
+            </div>
+         )}
          <label className="toggle">
             <input
                type="checkbox"

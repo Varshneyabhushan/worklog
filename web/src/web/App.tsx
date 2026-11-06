@@ -6,6 +6,7 @@ import { api } from "./api";
 import { useLiveChanges } from "./live";
 import { href, useRoute, type Route } from "./router";
 import { applyTheme, readTheme, saveTheme, type ThemeChoice } from "./theme";
+import { Agents } from "./views/Agents";
 import { Days } from "./views/Days";
 import { Tasks } from "./views/Tasks";
 import { TaskPage } from "./views/TaskPage";
@@ -15,6 +16,7 @@ const SWITCH: { views: Route["view"][]; label: string; to: string }[] = [
    { views: ["today"], label: "Today", to: href.today },
    { views: ["tasks", "task"], label: "Tasks", to: href.tasks() },
    { views: ["days"], label: "Days", to: href.days() },
+   { views: ["agents"], label: "Agents", to: href.agents },
 ];
 
 const THEMES: { choice: ThemeChoice; label: string }[] = [
@@ -69,6 +71,7 @@ export function App() {
             {route.view === "tasks" && <Tasks layout={route.layout} />}
             {route.view === "task" && <TaskPage id={route.id} />}
             {route.view === "days" && <Days date={route.date} />}
+            {route.view === "agents" && <Agents />}
          </main>
       </div>
    );

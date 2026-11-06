@@ -891,3 +891,82 @@ dialog::backdrop {
       grid-template-columns: minmax(0, 1fr);
    }
 }
+
+.agents {
+   display: grid;
+   gap: 1rem;
+}
+
+.agent-grid {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+   gap: 1rem;
+   align-items: start;
+}
+
+.agent-card {
+   border-top: 3px solid color-mix(in srgb, var(--agent, var(--rule)) 60%, var(--rule));
+   gap: 10px;
+}
+
+.agent-head {
+   display: flex;
+   gap: 10px;
+   align-items: center;
+}
+
+.agent-head h2 {
+   margin: 0;
+}
+
+.agent-icon {
+   display: grid;
+   place-items: center;
+   width: 2.25rem;
+   height: 2.25rem;
+   border-radius: 50%;
+   font-size: 1.1rem;
+   color: color-mix(in srgb, var(--agent, var(--review)) 70%, var(--ink));
+   background: color-mix(in srgb, var(--agent, var(--review)) 14%, var(--surface));
+}
+
+.agent-about {
+   margin: 0;
+   display: -webkit-box;
+   -webkit-line-clamp: 4;
+   -webkit-box-orient: vertical;
+   overflow: hidden;
+}
+
+.agent-card h3 {
+   margin: 0 0 4px;
+   font-weight: normal;
+}
+
+.agent-tasks {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: 4px;
+}
+
+.agent-tasks li {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 6px;
+   align-items: baseline;
+}
+
+.mentions {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 4px;
+   align-items: center;
+}
+
+.mentions button {
+   padding: 0;
+   border: 0;
+   background: none;
+}
