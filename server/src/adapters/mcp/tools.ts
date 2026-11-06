@@ -50,6 +50,18 @@ function withKind(useCase: Executable, kind: UpdateKind): Executable {
    return { execute: (input) => useCase.execute({ ...(input as object), kind }) };
 }
 
+/** What an agent run is given: it reads the worklog, and the runner alone writes its answer. */
+const READ_TOOLS = new Set([
+   "get_today",
+   "list_agents",
+   "list_tasks",
+   "get_task",
+   "get_day",
+   "list_days",
+   "list_meetings",
+   "search",
+]);
+
 // decideReview is absent here: it is registered in app.ts, callable only from the worklog view.
 function specs(useCases: McpUseCases): ToolSpec[] {
    return [
@@ -239,8 +251,14 @@ function specs(useCases: McpUseCases): ToolSpec[] {
    ];
 }
 
-export function registerTools(server: McpServer, useCases: McpUseCases, logger: Logger): void {
+export function registerTools(
+   server: McpServer,
+   useCases: McpUseCases,
+   logger: Logger,
+   readOnly = false,
+): void {
    for (const spec of specs(useCases)) {
+      if (readOnly && !READ_TOOLS.has(spec.name)) continue;
       const run = (args: unknown) => runUseCase(spec.useCase, args, spec.name, logger);
       if (spec.schema === null) {
          server.registerTool(spec.name, { description: spec.description }, () => run({}));

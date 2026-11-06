@@ -15,19 +15,25 @@ export interface McpDependencies {
    app?: McpAppOptions;
 }
 
-export function createMcpServer(deps: McpDependencies): McpServer {
-   const server = new McpServer({ name: "worklog", version: deps.version });
-   registerTools(server, deps.useCases, deps.logger);
-   if (deps.app) registerTodayView(server, deps.useCases, deps.app, deps.logger);
+export function createMcpServer(deps: McpDependencies, readOnly = false): McpServer {
+   const server = new McpServer({
+      name: readOnly ? "worklog-read" : "worklog",
+      version: deps.version,
+   });
+   registerTools(server, deps.useCases, deps.logger, readOnly);
+   if (deps.app && !readOnly) registerTodayView(server, deps.useCases, deps.app, deps.logger);
    return server;
 }
 
-/** Stateless streamable HTTP: a fresh server and transport per request, so nothing is held between calls. */
+/**
+ * Stateless streamable HTTP: a fresh server and transport per request, so nothing is held between
+ * calls. `/read` serves the read tools only, for agent runs.
+ */
 export function createMcpRouter(deps: McpDependencies): Router {
    const router = Router();
 
-   router.post("/", async (req, res) => {
-      const server = createMcpServer(deps);
+   const handle = (readOnly: boolean) => async (req: Request, res: Response) => {
+      const server = createMcpServer(deps, readOnly);
       const transport = new StreamableHTTPServerTransport({
          sessionIdGenerator: undefined,
          enableJsonResponse: true,
@@ -49,7 +55,9 @@ export function createMcpRouter(deps: McpDependencies): Router {
             });
          }
       }
-   });
+   };
+   router.post("/", handle(false));
+   router.post("/read", handle(true));
 
    const notAllowed = (_req: Request, res: Response) =>
       res.status(405).json({
@@ -57,8 +65,10 @@ export function createMcpRouter(deps: McpDependencies): Router {
          error: { code: -32000, message: "Method not allowed: this server is stateless" },
          id: null,
       });
-   router.get("/", notAllowed);
-   router.delete("/", notAllowed);
+   for (const route of ["/", "/read"]) {
+      router.get(route, notAllowed);
+      router.delete(route, notAllowed);
+   }
 
    return router;
 }

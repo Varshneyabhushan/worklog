@@ -21,14 +21,17 @@ fs.writeFileSync(
    `<meta content="${REVIEW_KEY_PLACEHOLDER}"><meta content="${BOARD_URL_PLACEHOLDER}">`,
 );
 
-async function connect(htmlPath = viewHtml) {
+async function connect(htmlPath = viewHtml, readOnly = false) {
    const { useCases } = makeApp();
-   const server = createMcpServer({
-      useCases,
-      logger: pino({ level: "silent" }),
-      version: "test",
-      app: { htmlPath, reviewKey: "k1", boardUrl: "http://board/" },
-   });
+   const server = createMcpServer(
+      {
+         useCases,
+         logger: pino({ level: "silent" }),
+         version: "test",
+         app: { htmlPath, reviewKey: "k1", boardUrl: "http://board/" },
+      },
+      readOnly,
+   );
    const client = new Client({ name: "test", version: "test" });
    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
    await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -50,6 +53,22 @@ describe("MCP adapter", () => {
       expect(tools.find((tool) => tool.name === "decide_review")?._meta).toEqual({
          ui: { visibility: ["app"] },
       });
+   });
+
+   it("gives an agent run the read tools only, and no view", async () => {
+      const client = await connect(viewHtml, true);
+      const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
+      expect(names).toEqual([
+         "get_day",
+         "get_task",
+         "get_today",
+         "list_agents",
+         "list_days",
+         "list_meetings",
+         "list_tasks",
+         "search",
+      ]);
+      expect(client.getServerCapabilities()?.resources).toBeUndefined();
    });
 
    it("links show_today to a view URI that changes with each build, served with the key and board", async () => {
