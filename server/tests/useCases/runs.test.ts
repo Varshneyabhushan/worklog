@@ -43,11 +43,10 @@ describe("agent runs", () => {
       expect(comment.body).toBe(
          [
             "The ticket is about the brand kit's fonts.",
-            "",
             "---",
             "claude/fde-investigator · 4m 12s · $0.42",
             "Session s-1: claude --resume s-1",
-         ].join("\n"),
+         ].join("\n\n"),
       );
 
       expect(task.status).toBe("in_review");

@@ -59,10 +59,10 @@ export function runFooter({ agent, durationMs, costUsd, sessionId, refusedTools 
    const facts = [`${agent.type}/${agent.name}`];
    if (durationMs !== null) facts.push(duration(durationMs));
    if (costUsd !== null) facts.push(`$${costUsd.toFixed(2)}`);
-   const lines = ["", "", "---", facts.join(" · ")];
+   const lines = ["", "---", facts.join(" · ")];
    if (sessionId !== null) lines.push(`Session ${sessionId}: claude --resume ${sessionId}`);
    if (refusedTools.length > 0) lines.push(`Refused without asking: ${refusedTools.join(", ")}`);
-   return lines.join("\n");
+   return lines.join("\n\n");
 }
 
 function who(actor: Actor): string {
