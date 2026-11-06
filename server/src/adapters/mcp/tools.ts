@@ -156,7 +156,7 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "add_comment",
          description:
-            "Comment on a task: a note kept on the task that is not work done, so it stays out of the day's Summary.",
+            "Comment on a task: a note kept on the task that is not work done, so it stays out of the day's Summary. A comment by self that mentions an agent (@name, or @type/name) hands the task to that agent, which then works on it.",
          schema: AddUpdateSchema.omit({ kind: true }),
          useCase: withKind(useCases.addUpdate, "comment"),
       },

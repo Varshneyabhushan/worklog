@@ -5,6 +5,7 @@ import {
    InvalidDecideReviewInputError,
    NoAgentToReplyToError,
 } from "../../src/useCases/decideReview/errors";
+import { AgentMentionConflictError, AgentMentionError } from "../../src/useCases/addUpdate/errors";
 import { TaskNotRunnableError } from "../../src/useCases/runAgent/errors";
 import { INVESTIGATOR, TASK, makeApp } from "../fakes/app";
 
@@ -193,5 +194,54 @@ describe("agent runs", () => {
       expect(task.status).toBe("picked");
       expect(task.assignee).toEqual(SELF);
       expect(task.activeRun).toBeNull();
+   });
+
+   it("hands a task to the agent a comment mentions, which then sees the comment", async () => {
+      const { useCases, claude } = makeApp();
+      const { id } = await useCases.createTask.execute({ ...TASK, status: "picked" });
+      await useCases.addUpdate.execute({
+         taskId: id,
+         kind: "comment",
+         body: "@fde-investigator which brand kit is this? Ask @rohit if stuck.",
+      });
+
+      const { task } = await useCases.getTask.execute({ id });
+      expect(task.assignee).toEqual(AGENT);
+      expect(task.events.at(-1)).toMatchObject({ by: SELF, data: { field: "assignee" } });
+      expect(await useCases.listPendingRuns.execute()).toEqual([id]);
+
+      await useCases.runAgent.execute({ id });
+      expect(claude.requests[0].prompt).toContain("@fde-investigator which brand kit is this?");
+   });
+
+   it("leaves mentions by routines, and @words that name no agent, alone", async () => {
+      const { useCases } = makeApp();
+      const { id } = await useCases.createTask.execute(TASK);
+      await useCases.addUpdate.execute({ taskId: id, body: "@fde-investigator", by: "routine" });
+      await useCases.addUpdate.execute({ taskId: id, body: "Pinged @rohit." });
+      expect((await useCases.getTask.execute({ id })).task.assignee).toEqual(SELF);
+   });
+
+   it("refuses a mention of two agents, of an ambiguous name, on a closed task, or mid-run", async () => {
+      const app = await assigned();
+      const { useCases, agents, claude, id } = app;
+      const post = (taskId: string, body: string) =>
+         useCases.addUpdate.execute({ taskId, body, kind: "comment" });
+
+      agents.agents = [...agents.agents, { ...INVESTIGATOR, name: "reviewer" }];
+      await expect(post(id, "@fde-investigator or @reviewer")).rejects.toThrow(AgentMentionError);
+      agents.agents = [...agents.agents, { ...INVESTIGATOR, type: "codex" }];
+      await expect(post(id, "@fde-investigator")).rejects.toThrow(
+         "write @claude/fde-investigator or @codex/fde-investigator",
+      );
+
+      claude.run = () => new Promise(() => {});
+      void useCases.runAgent.execute({ id });
+      await expect(post(id, "@claude/fde-investigator more")).rejects.toThrow(
+         AgentMentionConflictError,
+      );
+
+      const closed = await useCases.logWork.execute({ ...TASK, update: "Done already." });
+      await expect(post(closed.task.id, "@reviewer look")).rejects.toThrow("is closed");
    });
 });

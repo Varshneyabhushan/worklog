@@ -97,7 +97,7 @@ export function createUseCases(settings: AppSettings) {
       runAgent: new RunAgentUseCase(tasks, updates, claude, ctx),
       listPendingRuns: new ListPendingRunsUseCase(tasks),
       abandonRuns: new AbandonRunsUseCase(tasks, updates, ctx),
-      addUpdate: new AddUpdateUseCase(tasks, updates, ctx),
+      addUpdate: new AddUpdateUseCase(tasks, updates, agents, ctx),
       editUpdate: new EditUpdateUseCase(tasks, updates, ctx),
       moveUpdate: new MoveUpdateUseCase(tasks, updates, ctx),
       deleteUpdate: new DeleteUpdateUseCase(tasks, updates, ctx),
