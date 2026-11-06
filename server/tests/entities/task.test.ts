@@ -164,7 +164,11 @@ describe("runs", () => {
    const FINISH = { outcome: "answered", sessionId: "s-1", durationMs: 1000, updateId: 3 } as const;
 
    it("starts a run as the agent and finishes it under the same name", () => {
-      const running = makeTask({ assignee: AGENT }).startRun(at("2026-11-02T06:00:00Z"), AGENT);
+      const running = makeTask({ assignee: AGENT }).startRun(
+         at("2026-11-02T06:00:00Z"),
+         AGENT,
+         null,
+      );
       expect(running.activeRun?.by).toEqual(AGENT);
 
       const finished = running.finishRun(FINISH, at("2026-11-02T06:05:00Z"));
@@ -177,13 +181,29 @@ describe("runs", () => {
    });
 
    it("refuses a second run while one is going, and a finish with none", () => {
-      const running = makeTask().startRun(new Date(), AGENT);
-      expect(() => running.startRun(new Date(), AGENT)).toThrow(TaskRunConflictError);
+      const running = makeTask().startRun(new Date(), AGENT, null);
+      expect(() => running.startRun(new Date(), AGENT, null)).toThrow(TaskRunConflictError);
       expect(() => makeTask().finishRun(FINISH, new Date())).toThrow(TaskRunConflictError);
    });
 
+   it("finds the session an agent last left, dated from its run's start", () => {
+      const other: Actor = { type: "claude", name: "reviewer" };
+      const task = makeTask()
+         .startRun(at("2026-11-02T06:00:00Z"), AGENT, null)
+         .finishRun(FINISH, at("2026-11-02T06:05:00Z"))
+         .startRun(at("2026-11-02T07:00:00Z"), other, null)
+         .finishRun({ ...FINISH, sessionId: "s-2" }, at("2026-11-02T07:05:00Z"));
+
+      expect(task.lastSession(AGENT)).toEqual({
+         sessionId: "s-1",
+         startedAt: at("2026-11-02T06:00:00Z"),
+      });
+      expect(task.lastRunAgent).toEqual(other);
+      expect(makeTask().lastSession(AGENT)).toBeNull();
+   });
+
    it("rejects a history that starts a run inside another", () => {
-      const started = makeTask().startRun(new Date(), AGENT);
+      const started = makeTask().startRun(new Date(), AGENT, null);
       const doubled = new Task({ ...started, events: [...started.events, started.events[1]] });
       expect(() => assertValidHistory(doubled.events, doubled.status)).toThrow(
          "runs start and finish in turn",

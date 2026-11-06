@@ -34,7 +34,8 @@ export interface RunFinish {
    updateId: number | null;
 }
 
-export type RunEventData = { kind: "run_started" } | ({ kind: "run_finished" } & RunFinish);
+export type RunEventData =
+   { kind: "run_started"; resumes: string | null } | ({ kind: "run_finished" } & RunFinish);
 
 export type TaskEventData =
    | { kind: "created"; status: TaskStatus }

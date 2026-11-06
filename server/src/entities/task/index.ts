@@ -1,4 +1,4 @@
-import type { Actor } from "../actor";
+import { sameActor, type Actor } from "../actor";
 import type { LocalDate } from "../../utils/dates";
 import { InvalidStatusTransitionError, TaskRunConflictError, TaskUndoError } from "./errors";
 import {
@@ -27,6 +27,11 @@ export interface TaskLink {
 }
 
 export const UNGROUPED = "Other";
+
+export interface AgentSession {
+   sessionId: string;
+   startedAt: Date;
+}
 
 export interface TaskProps {
    id: string;
@@ -150,9 +155,27 @@ export class Task {
       return this.append({}, data, at, by);
    }
 
-   startRun(at: Date, agent: Actor): Task {
+   /** The session the agent's latest finished run on this task left, and when that run began. */
+   lastSession(agent: Actor): AgentSession | null {
+      let session: AgentSession | null = null;
+      let startedAt: Date | null = null;
+      for (const { data, by, at } of this.events) {
+         if (data.kind === "run_started") startedAt = at;
+         if (data.kind === "run_finished" && data.sessionId !== null && sameActor(by, agent)) {
+            session = { sessionId: data.sessionId, startedAt: startedAt! };
+         }
+      }
+      return session;
+   }
+
+   /** The agent of the latest finished run, which a reply from review hands the task back to. */
+   get lastRunAgent(): Actor | null {
+      return this.latest(({ data }) => data.kind === "run_finished")?.by ?? null;
+   }
+
+   startRun(at: Date, agent: Actor, resumes: string | null): Task {
       if (this.activeRun) throw new TaskRunConflictError(`${this.id} already has a run going`);
-      return this.append({}, { kind: "run_started" }, at, agent);
+      return this.append({}, { kind: "run_started", resumes }, at, agent);
    }
 
    /** Recorded as the agent that started the run. */
@@ -223,6 +246,7 @@ export class Task {
          waitingSince: this.waitingSince,
          reopenCount: this.reopenCount,
          activeRun: this.activeRun,
+         lastRunAgent: this.lastRunAgent,
       };
    }
 

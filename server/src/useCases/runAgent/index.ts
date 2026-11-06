@@ -27,7 +27,7 @@ export default class RunAgentUseCase {
       }
 
       const prompt = runPrompt(task, this.updates.listByTask(id), this.ctx.timeZone);
-      this.tasks.startRun(id, this.ctx.clock.now(), agent);
+      this.tasks.startRun(id, this.ctx.clock.now(), agent, null);
       this.ctx.changes.publish({ kind: "task", id });
 
       let reply: AgentReply | null = null;

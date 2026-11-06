@@ -75,8 +75,8 @@ export class TaskService {
       return this.repo.save(this.get(id).record(data, at, by));
    }
 
-   startRun(id: string, at: Date, agent: Actor): Task {
-      return this.write(this.get(id).startRun(at, agent));
+   startRun(id: string, at: Date, agent: Actor, resumes: string | null): Task {
+      return this.write(this.get(id).startRun(at, agent, resumes));
    }
 
    finishRun(id: string, finish: RunFinish, at: Date): Task {
