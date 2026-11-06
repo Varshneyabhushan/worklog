@@ -212,6 +212,25 @@ agents table synced from the folders; flagging a name clash instead of telling t
 
 ---
 
+## D16 — The runner posts an agent's answer; the agent's file sets what it may do
+
+**Choice:** a worker starts `claude -p --agent <name>` whenever an open task is assigned to a
+Claude agent with no run going. The prompt goes on stdin, the worklog is connected read-only at
+`/mcp/read` (the user's full `worklog` server is disallowed), and the final message is posted as
+the agent's comment. The task then goes to review and back to the user. Permissions come from
+the agent's file alone; the runner allows only its read-only server and caps spend per run.
+
+**Why:** a fixed workflow posts every answer, under the right name, whether or not the agent
+remembers to; an agent that could write would also be trusted to label itself. Unattended, an
+action that needs approval is refused, so what an agent may do has to be decided in advance,
+and per agent in its own file is where the user already writes it.
+
+**Rejected:** the agent posting through MCP; auto mode by default, which leaves each action to
+a classifier rather than to the agent's file; a stored queue of runs, when the task's own run
+events already say which are going.
+
+---
+
 ## Open decisions / TODO
 
 - Verify that Codex connects to HTTP MCP.

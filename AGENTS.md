@@ -59,6 +59,8 @@ Repo-specific notes:
 - Errors come in four families in `utils/errors.ts`. Adapters map a family to a status code; the
   class name is the error code (`TaskNotFoundError` → `TASK_NOT_FOUND`). See `docs/DECISIONS.md`.
 - `adapters/workers/todaySnapshot.ts` keeps `today.json` current for the `/today` pane.
+- `adapters/workers/agentRunner.ts` starts a run for each task assigned to a Claude agent;
+  `integrations/ClaudeCode` spawns the CLI. Tests use `FakeClaude` from `tests/fakes/app.ts`.
 - `migration/` (pure parsing of the old markdown day files) and `src/importHistory.ts` (the
   one-off import, run once on 03-11-2026) stay for reference; the importer refuses a
   database that already has data.
@@ -87,6 +89,8 @@ Repo-specific notes:
 - **Source keys are unique across all tasks**, closed ones included, so a recurring problem
   reopens its task instead of creating a second one.
 - **The day report is generated, never edited.** Signing a day off again rewrites it.
+- **An agent run never writes to the worklog.** It reads through `/mcp/read`; the runner posts
+  its answer (D16).
 
 ## Design docs
 

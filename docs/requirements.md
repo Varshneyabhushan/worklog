@@ -104,6 +104,25 @@ Waiting tasks form their own group, with how long they have waited.
 Full-text search (SQLite FTS5) over task titles, descriptions, updates and day notes,
 combinable with tags, status, assignee and a date range.
 
+### 3.6 Agent runs
+
+- Assigning an open task to a Claude agent starts a **run**: the service runs the agent once,
+  unattended (`claude -p --agent <name>`), with the task's title, description, links, updates
+  and comments as its prompt. Codex agents do not run yet.
+- The agent reads the worklog through a read-only connection (`/mcp/read`) and never writes to
+  it. Its final message is posted on the task as its comment, as written, with the run's time,
+  cost and session under it; the task moves to review and is assigned back to you.
+- A run that fails, times out (30 minutes) or gives no answer posts that as the comment, leaves
+  the status, and assigns the task back. A failed run never looks like an answered one.
+- What a run may do without asking is set in the agent's own file (`permissionMode`, `tools`);
+  the service adds only the read-only worklog. Tools refused for want of approval are listed
+  under the comment. Each run is capped at $5.
+- One run per task at a time. Its start and finish are events on the task; the board shows a
+  task being worked on. A run cut short by the service stopping is closed as interrupted when it
+  starts again.
+- The session can be reopened with `claude --resume <session>`; anything posted from there is
+  yours.
+
 ## 4. Updates
 
 - An update is a timestamped milestone on one task. Every task update belongs to a task.
@@ -170,7 +189,8 @@ entirely to the worklog skill. The service stores none of it.
 - There is no hard delete for tasks: a mistaken task is `dropped` with reason "created by mistake".
 - `purge` truly deletes a task or day note (e.g. a secret pasted into one), only when you ask for
   it by name. A mistaken update is simply deleted.
-- Assignment changes are events too; a future dispatcher would subscribe to them (§12).
+- Assignment changes are events too; an assignment to an agent starts its run (§3.6), whose
+  start and finish are events as well.
 
 ## 9. Outputs
 
@@ -279,6 +299,6 @@ Done 03-11-2026 with `src/importHistory.ts`: every day file, not just the open i
 |---|---|
 | Pushing the notes repo to its remote | none needed; separate work |
 | Timesheet skill reading from the MCP | the report keeps its headings meanwhile |
-| The service starting agents on assignment | `assignee` + assignment events; a dispatcher subscribes later |
+| Runs for Codex agents | the runner takes an engine per agent type (§3.6) |
+| Replying to an agent on its task | each run's session ID is on its finish event |
 | Work sessions and claims on a task | not modelled yet; updates are append-only, so concurrent writers cannot clobber each other |
-| Agent attribution on updates (`by: <agent>`) | actors carry a type and a name; agents only need to be allowed as `by` |

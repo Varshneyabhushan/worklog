@@ -100,7 +100,7 @@ connection, so the service cannot tell them apart; only the label the skill asks
   the agent's colour.
 - `by` stays a model-supplied argument limited to `self` / `routine`.
 
-### Phase 3 — The runner, for Claude agents
+### Phase 3 — The runner, for Claude agents (built 06-11-2026)
 
 A worker in the service watches for a task being assigned to an agent:
 
@@ -115,6 +115,13 @@ A worker in the service watches for a task being assigned to an agent:
    assigns the task back.
 
 One run per task at a time; the run's start and end are events on the task.
+
+Settled in the build (D16): the prompt goes on stdin, since `--mcp-config` and
+`--disallowedTools` take several values; `--disallowedTools mcp__worklog` drops the user's own
+server while `worklog-read` and the rest stay. What a run may do is set by the agent's file
+(`permissionMode`, `tools`), and an agent with a `tools:` list must name the MCP tools it needs.
+Runs work in `<data>/runs/<task>/`, which keeps each run's JSON, stop after 30 minutes and are
+capped at $5. The service calls the CLI by its full path, as systemd's PATH lacks it.
 
 ### Phase 4 — Conversations with an agent
 
