@@ -1,0 +1,59 @@
+import type { Task } from "../../entities/task";
+import type { AgentEngine, AgentReply } from "../../integrations/ClaudeCode";
+import type { TaskService } from "../../services/task";
+import type { UpdateService } from "../../services/update";
+import type { UseCaseContext } from "../shared/context";
+import { parseInput } from "../shared/parseInput";
+import { closeRun } from "../shared/runs";
+import { InvalidRunAgentInputError, TaskNotRunnableError } from "./errors";
+import { runFooter, runPrompt } from "./prompt";
+import { RunAgentSchema } from "./schema";
+
+/** One turn of the task's agent: its final message becomes its comment, and the task comes back. */
+export default class RunAgentUseCase {
+   constructor(
+      private readonly tasks: TaskService,
+      private readonly updates: UpdateService,
+      private readonly claude: AgentEngine,
+      private readonly ctx: UseCaseContext,
+   ) {}
+
+   async execute(input: unknown): Promise<Task> {
+      const { id } = parseInput(RunAgentSchema, input, InvalidRunAgentInputError);
+      const task = this.tasks.get(id);
+      const agent = task.assignee;
+      if (agent.type !== "claude") {
+         throw new TaskNotRunnableError(`${id} is not assigned to a Claude agent`);
+      }
+
+      const prompt = runPrompt(task, this.updates.listByTask(id), this.ctx.timeZone);
+      this.tasks.startRun(id, this.ctx.clock.now(), agent);
+      this.ctx.changes.publish({ kind: "task", id });
+
+      let reply: AgentReply | null = null;
+      let failure: string | null;
+      try {
+         reply = await this.claude.run({ agent: agent.name, taskId: id, prompt });
+         failure = reply.error ?? (reply.answer.trim() === "" ? "the agent gave no answer" : null);
+      } catch (err) {
+         failure = err instanceof Error ? err.message : String(err);
+      }
+
+      const finish = { sessionId: reply?.sessionId ?? null, durationMs: reply?.durationMs ?? null };
+      const footer = runFooter({
+         ...finish,
+         agent,
+         costUsd: reply?.costUsd ?? null,
+         refusedTools: reply?.refusedTools ?? [],
+      });
+      const services = { tasks: this.tasks, updates: this.updates, ctx: this.ctx };
+      if (failure !== null) {
+         const text = `The run failed: ${failure}`;
+         return closeRun(services, id, text, footer, { ...finish, outcome: "failed" });
+      }
+      return closeRun(services, id, reply!.answer.trim(), footer, {
+         ...finish,
+         outcome: "answered",
+      });
+   }
+}

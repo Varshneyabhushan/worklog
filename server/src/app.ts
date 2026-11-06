@@ -1,6 +1,7 @@
 import type { Logger } from "pino";
 import type { AgentCatalog } from "./integrations/AgentFolders";
 import ChangeFeed from "./integrations/ChangeFeed";
+import type { AgentEngine } from "./integrations/ClaudeCode";
 import type { Clock } from "./integrations/Clock";
 import type { FileWriter } from "./integrations/FileSystem";
 import SqliteBackupSource from "./persistence/sqlite/backup";
@@ -16,6 +17,7 @@ import { MeetingService } from "./services/meeting";
 import { SearchService } from "./services/search";
 import { TaskService } from "./services/task";
 import { UpdateService } from "./services/update";
+import AbandonRunsUseCase from "./useCases/abandonRuns";
 import AddDayNoteUseCase from "./useCases/addDayNote";
 import AddMeetingUseCase from "./useCases/addMeeting";
 import AddUpdateUseCase from "./useCases/addUpdate";
@@ -34,12 +36,14 @@ import GetTodayUseCase from "./useCases/getToday";
 import ListAgentsUseCase from "./useCases/listAgents";
 import ListDaysUseCase from "./useCases/listDays";
 import ListMeetingsUseCase from "./useCases/listMeetings";
+import ListPendingRunsUseCase from "./useCases/listPendingRuns";
 import ListTasksUseCase from "./useCases/listTasks";
 import LogWorkUseCase from "./useCases/logWork";
 import MoveTaskUseCase from "./useCases/moveTask";
 import MoveUpdateUseCase from "./useCases/moveUpdate";
 import PurgeTaskUseCase from "./useCases/purgeTask";
 import ReopenTaskUseCase from "./useCases/reopenTask";
+import RunAgentUseCase from "./useCases/runAgent";
 import SearchUseCase from "./useCases/search";
 import type { UseCaseContext } from "./useCases/shared/context";
 import SignOffDayUseCase from "./useCases/signOffDay";
@@ -53,6 +57,7 @@ export interface AppSettings {
    clock: Clock;
    files: FileWriter;
    agents: AgentCatalog;
+   claude: AgentEngine;
    logger: Logger;
    timeZone: string;
    reportRoot: string;
@@ -62,7 +67,7 @@ export interface AppSettings {
 
 /** Builds the use-case graph once; the server and the tests share this wiring. */
 export function createUseCases(settings: AppSettings) {
-   const { db, clock, files, agents, logger, timeZone } = settings;
+   const { db, clock, files, agents, claude, logger, timeZone } = settings;
 
    const tasks = new TaskService(new SqliteTaskRepository(db));
    const updates = new UpdateService(new SqliteUpdateRepository(db));
@@ -89,6 +94,9 @@ export function createUseCases(settings: AppSettings) {
       upsertTaskFromSource: new UpsertTaskFromSourceUseCase(tasks, ctx),
       undoTaskChange: new UndoTaskChangeUseCase(tasks, ctx),
       purgeTask: new PurgeTaskUseCase(tasks, ctx),
+      runAgent: new RunAgentUseCase(tasks, updates, claude, ctx),
+      listPendingRuns: new ListPendingRunsUseCase(tasks),
+      abandonRuns: new AbandonRunsUseCase(tasks, updates, ctx),
       addUpdate: new AddUpdateUseCase(tasks, updates, ctx),
       editUpdate: new EditUpdateUseCase(tasks, updates, ctx),
       moveUpdate: new MoveUpdateUseCase(tasks, updates, ctx),

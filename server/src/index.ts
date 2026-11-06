@@ -5,11 +5,13 @@ import path from "path";
 import pino from "pino";
 import { createMcpRouter } from "./adapters/mcp";
 import createHttpApp from "./adapters/http";
+import { startAgentRunner } from "./adapters/workers/agentRunner";
 import { startTodaySnapshotWorker } from "./adapters/workers/todaySnapshot";
 import { createUseCases } from "./app";
 import { config } from "./config";
 import SystemClock from "./integrations/Clock";
 import AgentFolders from "./integrations/AgentFolders";
+import ClaudeCode from "./integrations/ClaudeCode";
 import FileSystem from "./integrations/FileSystem";
 import { openDatabase } from "./persistence/sqlite/database";
 
@@ -29,6 +31,10 @@ function main() {
       clock: new SystemClock(),
       files: new FileSystem(),
       agents: new AgentFolders(config.agentDirs),
+      claude: new ClaudeCode({
+         ...config.runner,
+         readMcpUrl: `http://${config.host}:${config.port}/mcp/read`,
+      }),
       logger,
       timeZone: config.timeZone,
       reportRoot: config.reportRoot,
@@ -61,6 +67,8 @@ function main() {
       refreshMs: config.snapshotRefreshMs,
    });
 
+   const stopRunner = startAgentRunner({ ...useCases, logger });
+
    const server = http.createServer(app);
    server.listen(config.port, config.host, () =>
       logger.info(`✅ listening on http://${config.host}:${config.port} (MCP at /mcp)`),
@@ -69,6 +77,7 @@ function main() {
    const shutdown = (signal: string) => {
       logger.info(`received ${signal}, shutting down`);
       stopSnapshots();
+      stopRunner();
       server.close(() => {
          db.close();
          process.exit(0);
