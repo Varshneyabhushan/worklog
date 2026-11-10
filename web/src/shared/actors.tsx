@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { createContext, useContext, type CSSProperties } from "react";
 import type { Actor, ActorType } from "./types";
 
 export const ACTOR_ICONS: Record<ActorType, string> = {
@@ -15,11 +15,15 @@ export const actorKey = (who: Actor) => (isSelf(who) ? "self" : `${who.type}/${w
 
 export const actorLabel = (who: Actor) => (isSelf(who) ? "you" : who.name);
 
+export const AgentColors = createContext<ReadonlyMap<string, string>>(new Map());
+
 export function ActorBadge({ who, color }: { who: Actor; color?: string | null }) {
+   const colors = useContext(AgentColors);
+   const tint = color ?? colors.get(actorKey(who));
    return (
       <span
          className={`pill actor ${who.type}`}
-         style={color ? ({ "--agent": color } as CSSProperties) : undefined}
+         style={tint ? ({ "--agent": tint } as CSSProperties) : undefined}
          title={isSelf(who) ? "you" : `${who.type} · ${who.name}`}
       >
          <span aria-hidden="true">{ACTOR_ICONS[who.type]}</span> {actorLabel(who)}

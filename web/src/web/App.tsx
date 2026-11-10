@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { actorKey, AgentColors } from "../shared/actors";
 import { longDay, shortDate } from "../shared/format";
 import { Agenda } from "./Agenda";
 import { api } from "./api";
@@ -33,47 +34,60 @@ export function App() {
       queryFn: api.today,
       refetchInterval: 60_000,
    });
+   const agents = useQuery({ queryKey: ["agents"], queryFn: api.agents });
+   const agentColors = useMemo(
+      () =>
+         new Map(
+            (agents.data ?? []).flatMap((agent) =>
+               agent.color ? [[actorKey(agent), agent.color] as const] : [],
+            ),
+         ),
+      [agents.data],
+   );
    const masthead = useStickyHeight();
 
    return (
-      <div className="shell">
-         <header className="masthead" ref={masthead}>
-            <h1 className="date">{today.data ? longDay(today.data.date) : "Worklog"}</h1>
-            <nav className="seg" aria-label="Pages">
-               {SWITCH.map((item) => (
-                  <a
-                     key={item.label}
-                     href={item.to}
-                     aria-current={item.views.includes(route.view) ? "page" : undefined}
-                  >
-                     {item.label}
-                  </a>
-               ))}
-            </nav>
-            <ThemeSwitch />
-            {route.view !== "today" && today.data && <Agenda today={today.data} />}
-         </header>
-         {today.data && today.data.unsignedDays.length > 0 && (
-            <p className="banner" role="alert">
-               {today.data.unsignedDays.map((date) => shortDate(date)).join(", ")}{" "}
-               {today.data.unsignedDays.length === 1 ? "is" : "are"} not signed off. Run{" "}
-               <code>/worklog night {formatDay(today.data.unsignedDays[0])}</code> in Claude to
-               review the Summary and close {today.data.unsignedDays.length === 1 ? "it" : "them"}.
-            </p>
-         )}
-         {today.isError && (
-            <p className="banner" role="alert">
-               The worklog service is not answering: {today.error.message}
-            </p>
-         )}
-         <main>
-            {route.view === "today" && <Today />}
-            {route.view === "tasks" && <Tasks layout={route.layout} />}
-            {route.view === "task" && <TaskPage id={route.id} />}
-            {route.view === "days" && <Days date={route.date} />}
-            {route.view === "agents" && <Agents />}
-         </main>
-      </div>
+      <AgentColors.Provider value={agentColors}>
+         <div className="shell">
+            <header className="masthead" ref={masthead}>
+               <h1 className="date">{today.data ? longDay(today.data.date) : "Worklog"}</h1>
+               <nav className="seg" aria-label="Pages">
+                  {SWITCH.map((item) => (
+                     <a
+                        key={item.label}
+                        href={item.to}
+                        aria-current={item.views.includes(route.view) ? "page" : undefined}
+                     >
+                        {item.label}
+                     </a>
+                  ))}
+               </nav>
+               <ThemeSwitch />
+               {route.view !== "today" && today.data && <Agenda today={today.data} />}
+            </header>
+            {today.data && today.data.unsignedDays.length > 0 && (
+               <p className="banner" role="alert">
+                  {today.data.unsignedDays.map((date) => shortDate(date)).join(", ")}{" "}
+                  {today.data.unsignedDays.length === 1 ? "is" : "are"} not signed off. Run{" "}
+                  <code>/worklog night {formatDay(today.data.unsignedDays[0])}</code> in Claude to
+                  review the Summary and close{" "}
+                  {today.data.unsignedDays.length === 1 ? "it" : "them"}.
+               </p>
+            )}
+            {today.isError && (
+               <p className="banner" role="alert">
+                  The worklog service is not answering: {today.error.message}
+               </p>
+            )}
+            <main>
+               {route.view === "today" && <Today />}
+               {route.view === "tasks" && <Tasks layout={route.layout} />}
+               {route.view === "task" && <TaskPage id={route.id} />}
+               {route.view === "days" && <Days date={route.date} />}
+               {route.view === "agents" && <Agents />}
+            </main>
+         </div>
+      </AgentColors.Provider>
    );
 }
 

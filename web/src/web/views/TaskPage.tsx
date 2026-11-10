@@ -511,7 +511,6 @@ function AssigneePicker({ assignee, onPick }: { assignee: Actor; onPick: (who: A
    const agents = useQuery({ queryKey: ["agents"], queryFn: api.agents });
    const choices: Actor[] = [{ type: "user", name: "self" }, ...(agents.data ?? [])];
    if (!choices.some((who) => actorKey(who) === actorKey(assignee))) choices.push(assignee);
-   const current = agents.data?.find((agent) => actorKey(agent) === actorKey(assignee));
    return (
       <span className="assignee">
          <select
@@ -528,7 +527,7 @@ function AssigneePicker({ assignee, onPick }: { assignee: Actor; onPick: (who: A
                </option>
             ))}
          </select>
-         {!isSelf(assignee) && <ActorBadge who={assignee} color={current?.color} />}
+         {!isSelf(assignee) && <ActorBadge who={assignee} />}
       </span>
    );
 }
