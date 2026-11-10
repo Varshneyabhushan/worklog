@@ -13,6 +13,7 @@ import type ReopenTaskUseCase from "../../../useCases/reopenTask";
 import type UndoTaskChangeUseCase from "../../../useCases/undoTaskChange";
 import type UpsertTaskFromSourceUseCase from "../../../useCases/upsertTaskFromSource";
 import type AddUpdateUseCase from "../../../useCases/addUpdate";
+import type CancelRunUseCase from "../../../useCases/cancelRun";
 import { body, handle, list } from "../handle";
 
 export interface TasksRouterDependencies {
@@ -20,6 +21,7 @@ export interface TasksRouterDependencies {
    logWork: LogWorkUseCase;
    getTask: GetTaskUseCase;
    getLiveRun: GetLiveRunUseCase;
+   cancelRun: CancelRunUseCase;
    listTasks: ListTasksUseCase;
    editTask: EditTaskUseCase;
    moveTask: MoveTaskUseCase;
@@ -71,6 +73,14 @@ export function createTasksRouter(deps: TasksRouterDependencies, logger: Logger)
    router.get(
       "/:id",
       handle(logger, "GET /tasks/:id", 200, (req) => deps.getTask.execute({ id: req.params.id })),
+   );
+
+   /** POST /api/tasks/:id/cancel-run · 200 once the run is closed · 404 · 409 no run */
+   router.post(
+      "/:id/cancel-run",
+      handle(logger, "POST /tasks/:id/cancel-run", 200, (req) =>
+         deps.cancelRun.execute({ id: req.params.id }),
+      ),
    );
 
    /** GET /api/tasks/:id/run · 200 live run or null · 404 */

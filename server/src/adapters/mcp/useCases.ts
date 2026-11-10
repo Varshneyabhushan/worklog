@@ -7,6 +7,7 @@ import type DeleteDayNoteUseCase from "../../useCases/deleteDayNote";
 import type DeleteMeetingUseCase from "../../useCases/deleteMeeting";
 import type DeleteUpdateUseCase from "../../useCases/deleteUpdate";
 import type EditMeetingUseCase from "../../useCases/editMeeting";
+import type CancelRunUseCase from "../../useCases/cancelRun";
 import type EditTaskUseCase from "../../useCases/editTask";
 import type EditUpdateUseCase from "../../useCases/editUpdate";
 import type ExportBackupUseCase from "../../useCases/exportBackup";
@@ -34,6 +35,7 @@ export interface McpUseCases {
    createTask: CreateTaskUseCase;
    logWork: LogWorkUseCase;
    editTask: EditTaskUseCase;
+   cancelRun: CancelRunUseCase;
    moveTask: MoveTaskUseCase;
    decideReview: DecideReviewUseCase;
    reopenTask: ReopenTaskUseCase;

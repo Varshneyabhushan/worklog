@@ -6,6 +6,7 @@ import type { UpdateKind } from "../../entities/update";
 import { AddDayNoteSchema } from "../../useCases/addDayNote/schema";
 import { AddMeetingSchema } from "../../useCases/addMeeting/schema";
 import { AddUpdateSchema } from "../../useCases/addUpdate/schema";
+import { CancelRunSchema } from "../../useCases/cancelRun/schema";
 import { CreateTaskSchema } from "../../useCases/createTask/schema";
 import { DeleteDayNoteSchema } from "../../useCases/deleteDayNote/schema";
 import { DeleteMeetingSchema } from "../../useCases/deleteMeeting/schema";
@@ -109,9 +110,16 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "edit_task",
          description:
-            "Change a task's fields; only the fields given change. blockedOn sets or clears the wait. assignee is self or an agent from list_agents, as { type, name }.",
+            "Change a task's fields; only the fields given change. blockedOn sets or clears the wait. assignee is self or an agent from list_agents, as { type, name }. Refused while an agent is working on the task; cancel_run it first.",
          schema: EditTaskSchema,
          useCase: useCases.editTask,
+      },
+      {
+         name: "cancel_run",
+         description:
+            "Stop the agent working on a task. Returns once its run is closed; the task comes back to you. Reassigning a working task is refused until its run is cancelled.",
+         schema: CancelRunSchema,
+         useCase: useCases.cancelRun,
       },
       {
          name: "move_task",

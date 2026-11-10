@@ -55,6 +55,12 @@ describe("MCP adapter", () => {
       });
    });
 
+   it("offers cancel_run to the main server", async () => {
+      const client = await connect();
+      const names = (await client.listTools()).tools.map((tool) => tool.name);
+      expect(names).toContain("cancel_run");
+   });
+
    it("gives an agent run the read tools only, and no view", async () => {
       const client = await connect(viewHtml, true);
       const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
