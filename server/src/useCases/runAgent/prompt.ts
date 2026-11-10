@@ -9,6 +9,11 @@ const ANSWER = [
    "The worklog is connected read-only as worklog-read, for other tasks and days; do not try to write to it.",
 ].join(" ");
 
+const PLAN =
+   "For work with several steps, keep a task list with TaskCreate and TaskUpdate; the user watches it live on the task.";
+const RESUMED_PLAN =
+   "Your task list from earlier turns is still there; call TaskList before carrying on.";
+
 export function runPrompt(task: Task, history: Update[], timeZone: string): string {
    const links = task.links.map(
       (link) => `- ${link.kind}: ${link.url}${link.label ? ` (${link.label})` : ""}`,
@@ -22,7 +27,7 @@ export function runPrompt(task: Task, history: Update[], timeZone: string): stri
          ? ["## Updates and comments so far, oldest first", ...notes(history, timeZone)]
          : []),
       "## How your answer reaches the user",
-      ANSWER,
+      `${ANSWER} ${PLAN}`,
    ].join("\n\n");
 }
 
@@ -36,7 +41,7 @@ export function replyPrompt(task: Task, posted: Update[], timeZone: string): str
       `Task ${task.id} in the worklog is back with you.`,
       ...news,
       "## How your answer reaches the user",
-      ANSWER,
+      `${ANSWER} ${PLAN} ${RESUMED_PLAN}`,
    ].join("\n\n");
 }
 

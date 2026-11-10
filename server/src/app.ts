@@ -4,6 +4,7 @@ import ChangeFeed from "./integrations/ChangeFeed";
 import type { AgentEngine } from "./integrations/ClaudeCode";
 import type { Clock } from "./integrations/Clock";
 import type { FileWriter } from "./integrations/FileSystem";
+import LiveRuns from "./integrations/LiveRuns";
 import SqliteBackupSource from "./persistence/sqlite/backup";
 import type { Db } from "./persistence/sqlite/database";
 import SqliteDayRepository from "./persistence/sqlite/days";
@@ -31,6 +32,7 @@ import EditTaskUseCase from "./useCases/editTask";
 import EditUpdateUseCase from "./useCases/editUpdate";
 import ExportBackupUseCase from "./useCases/exportBackup";
 import GetDayUseCase from "./useCases/getDay";
+import GetLiveRunUseCase from "./useCases/getLiveRun";
 import GetTaskUseCase from "./useCases/getTask";
 import GetTodayUseCase from "./useCases/getToday";
 import ListAgentsUseCase from "./useCases/listAgents";
@@ -63,6 +65,7 @@ export interface AppSettings {
    reportRoot: string;
    snapshotPath: string;
    backupPath: string;
+   runSteps: number;
 }
 
 /** Builds the use-case graph once; the server and the tests share this wiring. */
@@ -78,6 +81,7 @@ export function createUseCases(settings: AppSettings) {
 
    const changes = new ChangeFeed((err) => logger.error({ err }, "change listener failed"));
    const ctx: UseCaseContext = { clock, timeZone, changes };
+   const live = new LiveRuns(settings.runSteps, (id) => changes.publish({ kind: "run", id }));
    const activity = { tasks, updates, days };
    const today = { ...activity, meetings };
 
@@ -94,7 +98,8 @@ export function createUseCases(settings: AppSettings) {
       upsertTaskFromSource: new UpsertTaskFromSourceUseCase(tasks, ctx),
       undoTaskChange: new UndoTaskChangeUseCase(tasks, ctx),
       purgeTask: new PurgeTaskUseCase(tasks, ctx),
-      runAgent: new RunAgentUseCase(tasks, updates, claude, ctx),
+      runAgent: new RunAgentUseCase(tasks, updates, claude, live, ctx),
+      getLiveRun: new GetLiveRunUseCase(tasks, live),
       listPendingRuns: new ListPendingRunsUseCase(tasks),
       abandonRuns: new AbandonRunsUseCase(tasks, updates, ctx),
       addUpdate: new AddUpdateUseCase(tasks, updates, agents, ctx),

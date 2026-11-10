@@ -40,6 +40,7 @@ function main() {
       reportRoot: config.reportRoot,
       snapshotPath: config.snapshotPath,
       backupPath: config.backupPath,
+      runSteps: config.runSteps,
    });
 
    const webDir = path.join(__dirname, "..", "..", "web", "dist");

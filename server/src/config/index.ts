@@ -27,6 +27,7 @@ export const config = {
    reportRoot,
    backupPath: process.env.WORKLOG_BACKUP_PATH ?? path.join(reportRoot, "db", "worklog.sql"),
    snapshotRefreshMs: toNumber(process.env.WORKLOG_SNAPSHOT_REFRESH_MS, 60_000),
+   runSteps: toNumber(process.env.WORKLOG_RUN_STEPS, 5),
    runner: {
       bin: process.env.WORKLOG_CLAUDE_BIN ?? path.join(os.homedir(), ".local/bin/claude"),
       runsDir: path.join(dataDir, "runs"),

@@ -2,6 +2,7 @@ import pino from "pino";
 import { createUseCases } from "../../src/app";
 import type { Agent } from "../../src/entities/actor";
 import type { AgentCatalog } from "../../src/integrations/AgentFolders";
+import type { AgentProgress } from "../../src/entities/run";
 import type { AgentEngine, AgentReply, AgentRunRequest } from "../../src/integrations/ClaudeCode";
 import type { Clock } from "../../src/integrations/Clock";
 import type { FileWriter } from "../../src/integrations/FileSystem";
@@ -48,7 +49,7 @@ export class FakeAgents implements AgentCatalog {
    }
 }
 
-/** Answers each run with `reply`, or by throwing `failure`; keeps the requests it was sent. */
+/** Sends `progress`, waits on `midRun`, then answers with `reply` or throws `failure`. */
 export class FakeClaude implements AgentEngine {
    readonly requests: AgentRunRequest[] = [];
    reply: AgentReply = {
@@ -60,9 +61,13 @@ export class FakeClaude implements AgentEngine {
       refusedTools: [],
    };
    failure: Error | null = null;
+   progress: AgentProgress[] = [];
+   midRun: (() => void | Promise<void>) | null = null;
 
    async run(request: AgentRunRequest): Promise<AgentReply> {
       this.requests.push(request);
+      this.progress.forEach((progress) => request.onProgress?.(progress));
+      await this.midRun?.();
       if (this.failure) throw this.failure;
       return this.reply;
    }
@@ -95,6 +100,7 @@ export function makeApp(nowIso = "2026-11-03T04:30:00Z"): TestApp {
       reportRoot: "/reports",
       snapshotPath: "/data/today.json",
       backupPath: "/reports/db/worklog.sql",
+      runSteps: 5,
    });
    return { db, clock, files, agents, claude, useCases };
 }

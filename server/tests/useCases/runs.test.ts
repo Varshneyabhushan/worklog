@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SELF } from "../../src/entities/actor";
 import { AgentRunFailedError } from "../../src/integrations/ClaudeCode";
+import { TaskNotFoundError } from "../../src/services/task/errors";
 import {
    InvalidDecideReviewInputError,
    NoAgentToReplyToError,
@@ -243,5 +244,100 @@ describe("agent runs", () => {
 
       const closed = await useCases.logWork.execute({ ...TASK, update: "Done already." });
       await expect(post(closed.task.id, "@reviewer look")).rejects.toThrow("is closed");
+   });
+
+   describe("live progress", () => {
+      afterEach(() => vi.useRealTimers());
+
+      it("shows a run's progress while it works", async () => {
+         const { useCases, claude, id } = await assigned();
+         claude.progress = [
+            { kind: "action", text: "Reading SKILL.md" },
+            {
+               kind: "plan",
+               items: [{ subject: "Read", activeForm: "Reading", status: "in_progress" }],
+            },
+         ];
+         let seen: unknown = null;
+         claude.midRun = async () => {
+            seen = await useCases.getLiveRun.execute({ id });
+         };
+         await useCases.runAgent.execute({ id });
+         expect(seen).toMatchObject({
+            agent: AGENT,
+            steps: [{ kind: "action", text: "Reading SKILL.md" }],
+            plan: [{ subject: "Read", activeForm: "Reading", status: "in_progress" }],
+         });
+      });
+
+      it("clears it when the run answers", async () => {
+         const { useCases, claude, id } = await assigned();
+         claude.progress = [{ kind: "action", text: "Reading SKILL.md" }];
+         await useCases.runAgent.execute({ id });
+         expect(await useCases.getLiveRun.execute({ id })).toBeNull();
+      });
+
+      it("clears it when the run fails", async () => {
+         const { useCases, claude, id } = await assigned();
+         claude.progress = [{ kind: "action", text: "Reading SKILL.md" }];
+         claude.failure = new Error("boom");
+         await useCases.runAgent.execute({ id });
+         expect(await useCases.getLiveRun.execute({ id })).toBeNull();
+      });
+
+      it("announces progress as a run change", async () => {
+         vi.useFakeTimers();
+         const { useCases, claude, id } = await assigned();
+         const changes: unknown[] = [];
+         useCases.watchChanges.execute((change) => changes.push(change));
+         claude.progress = [{ kind: "action", text: "Reading SKILL.md" }];
+         claude.midRun = async () => {
+            await vi.advanceTimersByTimeAsync(1000);
+         };
+         await useCases.runAgent.execute({ id });
+         expect(changes).toContainEqual({ kind: "run", id });
+      });
+
+      it("clears it before announcing the finished task", async () => {
+         const { useCases, claude, id } = await assigned();
+         claude.progress = [{ kind: "action", text: "Reading SKILL.md" }];
+         const live: unknown[] = [];
+         let started = false;
+         claude.midRun = () => {
+            started = true;
+         };
+         useCases.watchChanges.execute((change) => {
+            if (started && change.kind === "task") live.push(useCases.getLiveRun.execute({ id }));
+         });
+         await useCases.runAgent.execute({ id });
+         expect(await Promise.all(live)).toEqual([null]);
+      });
+
+      it("returns null for a task with no run, and 404s an unknown task", async () => {
+         const { useCases, id } = await assigned();
+         expect(await useCases.getLiveRun.execute({ id })).toBeNull();
+         await expect(useCases.getLiveRun.execute({ id: "W-999" })).rejects.toThrow(
+            TaskNotFoundError,
+         );
+      });
+
+      it("asks the agent to keep a plan, and a resumed agent to read it back", async () => {
+         const { useCases, claude, clock, id } = await assigned();
+         clock.set("2026-11-03T05:00:00Z");
+         await useCases.runAgent.execute({ id });
+         clock.set("2026-11-03T06:00:00Z");
+         await useCases.decideReview.execute({ id, decision: "picked", comment: "Still open." });
+         await useCases.editTask.execute({ id, assignee: AGENT });
+         await useCases.runAgent.execute({ id });
+
+         const PLAN =
+            "For work with several steps, keep a task list with TaskCreate and TaskUpdate; the user watches it live on the task.";
+         const RESUME =
+            "Your task list from earlier turns is still there; call TaskList before carrying on.";
+         expect(claude.requests[0].prompt).toContain(PLAN);
+         expect(claude.requests[0].prompt).not.toContain(RESUME);
+         expect(claude.requests[1].prompt).toContain(PLAN);
+         expect(claude.requests[1].prompt).toContain(RESUME);
+      });
    });
 });

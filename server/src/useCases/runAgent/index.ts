@@ -1,6 +1,7 @@
 import { sameActor } from "../../entities/actor";
 import type { Task } from "../../entities/task";
 import type { AgentEngine, AgentReply } from "../../integrations/ClaudeCode";
+import type LiveRuns from "../../integrations/LiveRuns";
 import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";
 import type { UseCaseContext } from "../shared/context";
@@ -19,6 +20,7 @@ export default class RunAgentUseCase {
       private readonly tasks: TaskService,
       private readonly updates: UpdateService,
       private readonly claude: AgentEngine,
+      private readonly live: LiveRuns,
       private readonly ctx: UseCaseContext,
    ) {}
 
@@ -41,15 +43,24 @@ export default class RunAgentUseCase {
          : runPrompt(task, history, this.ctx.timeZone);
       const resume = session?.sessionId ?? null;
       this.tasks.startRun(id, this.ctx.clock.now(), agent, resume);
+      this.live.start(id, agent, this.ctx.clock.now());
       this.ctx.changes.publish({ kind: "task", id });
 
       let reply: AgentReply | null = null;
       let failure: string | null;
       try {
-         reply = await this.claude.run({ agent: agent.name, taskId: id, prompt, resume });
+         reply = await this.claude.run({
+            agent: agent.name,
+            taskId: id,
+            prompt,
+            resume,
+            onProgress: (progress) => this.live.apply(id, progress, this.ctx.clock.now()),
+         });
          failure = reply.error ?? (reply.answer.trim() === "" ? "the agent gave no answer" : null);
       } catch (err) {
          failure = err instanceof Error ? err.message : String(err);
+      } finally {
+         this.live.end(id);
       }
 
       const finish = { sessionId: reply?.sessionId ?? null, durationMs: reply?.durationMs ?? null };
