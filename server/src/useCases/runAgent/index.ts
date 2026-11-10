@@ -10,7 +10,7 @@ import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";
 import type { UseCaseContext } from "../shared/context";
 import { parseInput } from "../shared/parseInput";
-import { cancelledText, closeRun, runFooter } from "../shared/runs";
+import { cancelledText, closeRun } from "../shared/runs";
 import { InvalidRunAgentInputError, TaskNotRunnableError } from "./errors";
 import { replyPrompt, runPrompt } from "./prompt";
 import { RunAgentSchema } from "./schema";
@@ -86,27 +86,27 @@ export default class RunAgentUseCase {
 
       const services = { tasks: this.tasks, updates: this.updates, ctx: this.ctx };
       if (cancelled) {
-         const ended = { sessionId: cancelled.sessionId, durationMs: cancelled.durationMs };
-         const footer = runFooter({ ...ended, agent, costUsd: null, refusedTools: [] });
-         return closeRun(services, id, cancelledText(cancelled.toolCalls), footer, {
-            ...ended,
+         return closeRun(services, id, cancelledText(cancelled.toolCalls), {
+            sessionId: cancelled.sessionId,
+            durationMs: cancelled.durationMs,
+            costUsd: null,
+            refusedTools: [],
             outcome: "cancelled",
             cancelledBy: this.live.cancelledBy(id),
          });
       }
 
-      const finish = { sessionId: reply?.sessionId ?? null, durationMs: reply?.durationMs ?? null };
-      const footer = runFooter({
-         ...finish,
-         agent,
+      const finish = {
+         sessionId: reply?.sessionId ?? null,
+         durationMs: reply?.durationMs ?? null,
          costUsd: reply?.costUsd ?? null,
          refusedTools: reply?.refusedTools ?? [],
-      });
+      };
       if (failure !== null) {
          const text = `The run failed: ${failure}`;
-         return closeRun(services, id, text, footer, { ...finish, outcome: "failed" });
+         return closeRun(services, id, text, { ...finish, outcome: "failed" });
       }
-      return closeRun(services, id, reply!.answer.trim(), footer, {
+      return closeRun(services, id, reply!.answer.trim(), {
          ...finish,
          outcome: "answered",
       });

@@ -135,6 +135,17 @@ export function TaskPage({ id }: { id: string }) {
                         {shortDate(localDate(entry.at, timeZone))} {localTime(entry.at, timeZone)}
                      </time>
                      {!isSelf(entry.by) && <ActorBadge who={entry.by} />}
+                     {entry.kind === "update" && entry.run && (
+                        <span className="run-info" tabIndex={0} aria-label="Run details">
+                           i
+                           <span className="run-facts" role="tooltip">
+                              {entry.run.lines.map((line) => (
+                                 <span key={line}>{line}</span>
+                              ))}
+                              {entry.run.resume && <CopyLine text={entry.run.resume} />}
+                           </span>
+                        </span>
+                     )}
                      {entry.kind === "event" ? (
                         <span className="muted">{entry.text}</span>
                      ) : (
@@ -206,6 +217,22 @@ export function TaskPage({ id }: { id: string }) {
          {dialog}
          {runDialog}
       </article>
+   );
+}
+
+function CopyLine({ text }: { text: string }) {
+   const act = useAction();
+   return (
+      <span className="copy-line">
+         <code>{text}</code>
+         <button
+            type="button"
+            className="quiet"
+            onClick={() => act(() => navigator.clipboard.writeText(text), "Copied")}
+         >
+            Copy
+         </button>
+      </span>
    );
 }
 

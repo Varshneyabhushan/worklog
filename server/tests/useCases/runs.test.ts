@@ -49,14 +49,16 @@ describe("agent runs", () => {
 
       const comment = (await useCases.getTask.execute({ id })).updates.at(-1)!;
       expect(comment).toMatchObject({ by: AGENT, kind: "comment" });
-      expect(comment.body).toBe(
-         [
-            "The ticket is about the brand kit's fonts.",
-            "---",
-            "claude/fde-investigator · 4m 12s · $0.42",
-            "Session s-1: claude --resume s-1",
-         ].join("\n\n"),
-      );
+      expect(comment.body).toBe("The ticket is about the brand kit's fonts.");
+      expect(task.events.find((e) => e.data.kind === "run_finished")?.data).toEqual({
+         kind: "run_finished",
+         outcome: "answered",
+         sessionId: "s-1",
+         durationMs: 252_000,
+         costUsd: 0.42,
+         refusedTools: [],
+         updateId: comment.id,
+      });
 
       expect(task.status).toBe("in_review");
       expect(task.assignee).toEqual(SELF);
@@ -78,7 +80,7 @@ describe("agent runs", () => {
       const task = await useCases.runAgent.execute({ id });
 
       const comment = (await useCases.getTask.execute({ id })).updates.at(-1)!;
-      expect(comment.body).toMatch(/^The run failed: no answer within 30 minutes\n\n---\n/);
+      expect(comment.body).toBe("The run failed: no answer within 30 minutes");
       expect(task.status).toBe("picked");
       expect(task.assignee).toEqual(SELF);
       expect(task.events.find((e) => e.data.kind === "run_finished")?.data).toMatchObject({
@@ -93,20 +95,21 @@ describe("agent runs", () => {
       const task = await useCases.runAgent.execute({ id });
 
       const comment = (await useCases.getTask.execute({ id })).updates.at(-1)!;
-      expect(comment.body).toContain("The run failed: the agent gave no answer");
-      expect(comment.body).toContain("Refused without asking: Bash");
+      expect(comment.body).toBe("The run failed: the agent gave no answer");
+      expect(task.events.find((e) => e.data.kind === "run_finished")?.data).toMatchObject({
+         refusedTools: ["Bash"],
+      });
       expect(task.status).toBe("picked");
    });
 
-   it("cuts an answer too long for one comment, keeping the footer", async () => {
+   it("cuts an answer too long for one comment", async () => {
       const { useCases, claude, id } = await assigned();
       claude.reply = { ...claude.reply, answer: "x".repeat(30_000) };
       await useCases.runAgent.execute({ id });
 
       const { body } = (await useCases.getTask.execute({ id })).updates.at(-1)!;
       expect(body.length).toBeLessThanOrEqual(20_000);
-      expect(body).toContain("[…cut to fit; the whole answer is in the session]");
-      expect(body).toContain("Session s-1");
+      expect(body).toMatch(/\[…cut to fit; the whole answer is in the session\]$/);
    });
 
    it("refuses taking the task back during the run, which still answers and hands it back", async () => {

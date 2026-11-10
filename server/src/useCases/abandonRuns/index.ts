@@ -17,10 +17,12 @@ export default class AbandonRunsUseCase {
       const services = { tasks: this.tasks, updates: this.updates, ctx: this.ctx };
       const open = this.tasks.list({}).filter((task) => task.activeRun !== null);
       for (const task of open) {
-         closeRun(services, task.id, NOTE, "", {
+         closeRun(services, task.id, NOTE, {
             outcome: "interrupted",
             sessionId: null,
             durationMs: null,
+            costUsd: null,
+            refusedTools: [],
          });
       }
       return open.map((task) => task.id);

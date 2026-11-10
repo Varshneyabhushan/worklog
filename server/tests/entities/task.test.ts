@@ -13,6 +13,7 @@ import {
    isReopen,
    isTaskId,
    normalizeTag,
+   type RunFinish,
    type TaskEventData,
    type TaskStatus,
 } from "../../src/entities/task";
@@ -162,7 +163,14 @@ describe("change and record", () => {
 });
 
 describe("runs", () => {
-   const FINISH = { outcome: "answered", sessionId: "s-1", durationMs: 1000, updateId: 3 } as const;
+   const FINISH: RunFinish = {
+      outcome: "answered",
+      sessionId: "s-1",
+      durationMs: 1000,
+      costUsd: null,
+      refusedTools: [],
+      updateId: 3,
+   };
 
    it("starts a run as the agent and finishes it under the same name", () => {
       const running = makeTask({ assignee: AGENT }).startRun(

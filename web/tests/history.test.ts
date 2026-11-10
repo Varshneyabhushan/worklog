@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeEvent, timeline } from "../src/web/history";
+import { describeEvent, runFacts, timeline } from "../src/web/history";
 import type { TaskEvent } from "../src/shared/types";
 
 const event = (data: TaskEvent["data"], extra: Partial<TaskEvent> = {}): TaskEvent => ({
@@ -85,5 +85,36 @@ describe("history", () => {
          ],
       );
       expect(entries.map((entry) => entry.kind)).toEqual(["event", "update"]);
+   });
+
+   it("puts a run's facts on the comment it posted", () => {
+      const agent = { type: "claude", name: "fde-ticket-triage" } as const;
+      const finished = event(
+         {
+            kind: "run_finished",
+            outcome: "answered",
+            sessionId: "s-1",
+            durationMs: 252_000,
+            costUsd: 0.428,
+            refusedTools: ["Bash"],
+            updateId: 7,
+         },
+         { by: agent },
+      );
+      expect(runFacts(finished)).toEqual({
+         lines: ["claude/fde-ticket-triage · 4m 12s · $0.43", "Refused without asking: Bash"],
+         resume: "claude --resume s-1",
+      });
+
+      const comment = {
+         id: 7,
+         taskId: "W-1",
+         body: "answer",
+         by: agent,
+         at: "2026-11-03T06:00:00.000Z",
+         kind: "comment" as const,
+      };
+      const [entry] = timeline([finished], [comment]).filter((e) => e.kind === "update");
+      expect(entry).toMatchObject({ run: runFacts(finished) });
    });
 });

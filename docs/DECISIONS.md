@@ -294,6 +294,18 @@ saying so.
 passing; queueing the next agent behind the running one; a combined cancel-and-reassign endpoint,
 which would duplicate every way a task changes hands.
 
+## D21 — A run's facts live on the run, not in its comment
+
+**Choice:** the `run_finished` event carries the run's duration, cost, session and refused tools
+beside the id of the comment it posted. The comment body is the agent's answer alone, and the task
+page shows the facts behind an info mark on that comment.
+
+**Why:** a footer in the body read as part of the answer, was sent back to agents in later
+prompts, and could only be reached by parsing text.
+
+**Rejected:** keeping the footer and hiding it in the page, which parses free text and still
+leaves it in what MCP readers get.
+
 ---
 
 ## Open decisions / TODO

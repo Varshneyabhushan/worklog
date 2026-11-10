@@ -4,7 +4,12 @@ import type { Actor, TaskEvent, TaskStatus, Update } from "../shared/types";
 
 export type TimelineEntry =
    | { kind: "event"; at: string; by: Actor; text: string }
-   | { kind: "update"; at: string; by: Actor; update: Update };
+   | { kind: "update"; at: string; by: Actor; update: Update; run: RunFacts | null };
+
+export interface RunFacts {
+   lines: string[];
+   resume: string | null;
+}
 
 const FIELD_LABELS: Record<string, string> = {
    title: "title",
@@ -70,7 +75,29 @@ export function describeEvent(event: TaskEvent): string | null {
    }
 }
 
+/** The facts of the run that posted a comment: who, how long, cost, session, refused tools. */
+export function runFacts({ by, data }: TaskEvent): RunFacts {
+   const head = [`${by.type}/${by.name}`];
+   if (typeof data.durationMs === "number") head.push(duration(data.durationMs));
+   if (typeof data.costUsd === "number") head.push(`$${data.costUsd.toFixed(2)}`);
+   const lines = [head.join(" · ")];
+   const refused = Array.isArray(data.refusedTools) ? data.refusedTools : [];
+   if (refused.length > 0) lines.push(`Refused without asking: ${refused.join(", ")}`);
+   const resume = typeof data.sessionId === "string" ? `claude --resume ${data.sessionId}` : null;
+   return { lines, resume };
+}
+
+function duration(ms: number): string {
+   const seconds = Math.round(ms / 1000);
+   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
 export function timeline(events: TaskEvent[], updates: Update[]): TimelineEntry[] {
+   const runs = new Map(
+      events
+         .filter(({ data }) => data.kind === "run_finished" && typeof data.updateId === "number")
+         .map((event) => [event.data.updateId as number, runFacts(event)]),
+   );
    const entries: TimelineEntry[] = [
       ...events.flatMap((event): TimelineEntry[] => {
          const text = describeEvent(event);
@@ -81,6 +108,7 @@ export function timeline(events: TaskEvent[], updates: Update[]): TimelineEntry[
          at: update.at,
          by: update.by,
          update,
+         run: runs.get(update.id) ?? null,
       })),
    ];
    return entries.sort((a, b) => a.at.localeCompare(b.at));

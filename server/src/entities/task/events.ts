@@ -30,6 +30,8 @@ export interface RunFinish {
    outcome: RunOutcome;
    sessionId: string | null;
    durationMs: number | null;
+   costUsd: number | null;
+   refusedTools: string[];
    /** The comment that carries the agent's answer or the failure. */
    updateId: number | null;
    cancelledBy?: Actor | null;
