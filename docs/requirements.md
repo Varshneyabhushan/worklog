@@ -130,6 +130,9 @@ combinable with tags, status, assignee and a date range.
   starts with your comment. A task in review stays in review while it works. An `@word` that
   names no agent is plain text; mentions by routines and agents hand nothing over. Refused:
   two agents in one post, an ambiguous name, a closed task, and the agent already working on it.
+- While a run works, the task page shows a **live console** above the comment box: the agent's
+  plan when it keeps one, its last few actions and remarks (`WORKLOG_RUN_STEPS`, default 5), and
+  how long it has been working. It disappears when the run settles; none of it is stored.
 - The session can be reopened with `claude --resume <session>`; anything posted from there is
   yours.
 

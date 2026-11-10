@@ -263,6 +263,20 @@ reach.
 **Rejected:** mentions that leave the assignee alone and start a run beside it; parsing
 mentions by routines and agents, which would let agents hand work to each other unseen.
 
+## D19 — Run progress is live only
+
+**Choice:** while an agent works, the task page shows its plan and its latest steps (`WORKLOG_RUN_STEPS`,
+default 5), read from the CLI's `stream-json` output. The service keeps them in memory, announces
+them as a `run` change at most once a second, and drops them when the run settles.
+
+**Why:** the steps answer "what is it doing now"; once the comment lands they answer nothing the
+comment and the session do not. Kept out of task events and the Summary, they cannot crowd the
+timeline or break the replay invariant, and a `run` change refetches only the console.
+
+**Rejected:** storing steps as events or comments; reading the plan from the CLI's own task store
+under `~/.claude/tasks/`, which is undocumented (a resumed agent is asked to call `TaskList`
+instead); showing a subagent's own steps, which would fill the five lines.
+
 ---
 
 ## Open decisions / TODO

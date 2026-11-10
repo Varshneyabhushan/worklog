@@ -60,7 +60,8 @@ Repo-specific notes:
   class name is the error code (`TaskNotFoundError` → `TASK_NOT_FOUND`). See `docs/DECISIONS.md`.
 - `adapters/workers/todaySnapshot.ts` keeps `today.json` current for the `/today` pane.
 - `adapters/workers/agentRunner.ts` starts a run for each task assigned to a Claude agent;
-  `integrations/ClaudeCode` spawns the CLI. Tests use `FakeClaude` from `tests/fakes/app.ts`.
+  `integrations/ClaudeCode` spawns the CLI and reads its `stream-json` output; `integrations/LiveRuns`
+  holds each run's live progress in memory (D19). Tests use `FakeClaude` from `tests/fakes/app.ts`.
 - `migration/` (pure parsing of the old markdown day files) and `src/importHistory.ts` (the
   one-off import, run once on 03-11-2026) stay for reference; the importer refuses a
   database that already has data.
