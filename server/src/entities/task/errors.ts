@@ -15,3 +15,4 @@ export class InvalidStatusTransitionError extends TaskInvariantError {
 export class TaskUndoError extends ConflictError {}
 
 export class TaskRunConflictError extends ConflictError {}
+export class TaskRunGoingError extends ConflictError {}

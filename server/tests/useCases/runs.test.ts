@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SELF } from "../../src/entities/actor";
 import { AgentRunFailedError } from "../../src/integrations/ClaudeCode";
+import { TaskRunGoingError } from "../../src/entities/task";
 import { TaskNotFoundError } from "../../src/services/task/errors";
 import {
    InvalidDecideReviewInputError,
@@ -102,16 +103,17 @@ describe("agent runs", () => {
       expect(body).toContain("Session s-1");
    });
 
-   it("leaves the assignee alone when the user took the task back during the run", async () => {
-      const app = await assigned();
-      const { useCases, claude, id } = app;
-      const run = claude.run.bind(claude);
-      claude.run = async (request) => {
-         await useCases.editTask.execute({ id, assignee: "self" });
-         return run(request);
+   it("refuses taking the task back during the run, which still answers and hands it back", async () => {
+      const { useCases, claude, id } = await assigned();
+      let refusal: unknown = null;
+      claude.midRun = async () => {
+         refusal = await useCases.editTask
+            .execute({ id, assignee: "self" })
+            .catch((err: unknown) => err);
       };
       const task = await useCases.runAgent.execute({ id });
-      expect(task.events.at(-1)?.data).toMatchObject({ kind: "status_changed", to: "in_review" });
+      expect(refusal).toBeInstanceOf(TaskRunGoingError);
+      expect(task).toMatchObject({ status: "in_review", assignee: SELF });
    });
 
    it("carries a conversation: a reply from review resumes the session with only what is new", async () => {
@@ -244,6 +246,18 @@ describe("agent runs", () => {
 
       const closed = await useCases.logWork.execute({ ...TASK, update: "Done already." });
       await expect(post(closed.task.id, "@reviewer look")).rejects.toThrow("is closed");
+   });
+
+   it("refuses undoing an assignee change while a run is going", async () => {
+      const { useCases, claude } = makeApp();
+      const { id } = await useCases.createTask.execute({ ...TASK, status: "picked" });
+      await useCases.editTask.execute({ id, assignee: AGENT });
+      let refusal: unknown = null;
+      claude.midRun = async () => {
+         refusal = await useCases.undoTaskChange.execute({ id }).catch((err: unknown) => err);
+      };
+      await useCases.runAgent.execute({ id });
+      expect(refusal).toBeInstanceOf(TaskRunGoingError);
    });
 
    describe("live progress", () => {

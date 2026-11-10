@@ -1,4 +1,4 @@
-import { SELF, sameActor } from "../../entities/actor";
+import { SELF } from "../../entities/actor";
 import type { RunFinish, Task } from "../../entities/task";
 import { MAX_UPDATE_BODY } from "../../entities/update/validation";
 import type { TaskService } from "../../services/task";
@@ -35,8 +35,7 @@ export function closeRun(
    if (finish.outcome === "answered" && task.canMoveTo("in_review")) {
       task = tasks.move(id, "in_review", now, agent);
    }
-   // the user may have taken the task back while the agent worked
-   if (sameActor(task.assignee, agent)) task = tasks.edit(id, { assignee: SELF }, now, agent);
+   task = tasks.edit(id, { assignee: SELF }, now, agent);
    ctx.changes.publish({ kind: "task", id });
    return task;
 }

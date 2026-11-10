@@ -6,6 +6,7 @@ import {
    TaskEvent,
    TaskInvariantError,
    TaskRunConflictError,
+   TaskRunGoingError,
    canTransition,
    compareForPlan,
    formatTaskId,
@@ -178,6 +179,30 @@ describe("runs", () => {
          data: { kind: "run_finished", ...FINISH },
       });
       expect(() => assertValidTask(finished)).not.toThrow();
+   });
+
+   it("refuses an assignee change while a run is going", () => {
+      const running = makeTask({ assignee: AGENT }).startRun(new Date(), AGENT, null);
+      expect(() => running.change("assignee", SELF, new Date(), SELF)).toThrow(
+         new TaskRunGoingError("investigator is still working on W-1; cancel its run first"),
+      );
+   });
+
+   it("changes other fields while a run is going", () => {
+      const running = makeTask({ assignee: AGENT }).startRun(new Date(), AGENT, null);
+      expect(running.change("priority", "high", new Date(), SELF).priority).toBe("high");
+   });
+
+   it("allows an assignee change once a cancelled run finished", () => {
+      const task = makeTask({ assignee: AGENT })
+         .startRun(at("2026-11-02T06:00:00Z"), AGENT, null)
+         .finishRun(
+            { ...FINISH, outcome: "cancelled", cancelledBy: SELF },
+            at("2026-11-02T06:01:00Z"),
+         )
+         .change("assignee", SELF, at("2026-11-02T06:01:00Z"), AGENT);
+      expect(task.assignee).toEqual(SELF);
+      expect(() => assertValidTask(task)).not.toThrow();
    });
 
    it("refuses a second run while one is going, and a finish with none", () => {

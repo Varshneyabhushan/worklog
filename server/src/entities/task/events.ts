@@ -23,7 +23,7 @@ export type UpdateEventData =
    | { kind: "update_kind_changed"; updateId: number; to: UpdateKind }
    | { kind: "update_deleted"; updateId: number };
 
-export const RUN_OUTCOMES = ["answered", "failed", "interrupted"] as const;
+export const RUN_OUTCOMES = ["answered", "failed", "interrupted", "cancelled"] as const;
 export type RunOutcome = (typeof RUN_OUTCOMES)[number];
 
 export interface RunFinish {
@@ -32,6 +32,7 @@ export interface RunFinish {
    durationMs: number | null;
    /** The comment that carries the agent's answer or the failure. */
    updateId: number | null;
+   cancelledBy?: Actor | null;
 }
 
 export type RunEventData =

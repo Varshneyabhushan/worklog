@@ -1,6 +1,11 @@
 import { sameActor, type Actor } from "../actor";
 import type { LocalDate } from "../../utils/dates";
-import { InvalidStatusTransitionError, TaskRunConflictError, TaskUndoError } from "./errors";
+import {
+   InvalidStatusTransitionError,
+   TaskRunConflictError,
+   TaskRunGoingError,
+   TaskUndoError,
+} from "./errors";
 import {
    TaskEvent,
    type RunFinish,
@@ -139,10 +144,20 @@ export class Task {
       );
    }
 
+   assertNoRunGoing(): void {
+      const run = this.activeRun;
+      if (run) {
+         throw new TaskRunGoingError(
+            `${run.by.name} is still working on ${this.id}; cancel its run first`,
+         );
+      }
+   }
+
    /** Returns the task unchanged, with no event, when the value is already set. */
    change<F extends TaskField>(field: F, value: TaskProps[F], at: Date, by: Actor): Task {
       const from = this[field];
       if (JSON.stringify(from) === JSON.stringify(value)) return this;
+      if (field === "assignee") this.assertNoRunGoing();
       return this.append(
          { [field]: value },
          { kind: "field_changed", field, from, to: value },
@@ -216,6 +231,7 @@ export class Task {
          return this.append({ status: data.from }, reverse, at, by, eventId);
       }
       if (data.kind === "field_changed") {
+         if (data.field === "assignee") this.assertNoRunGoing();
          if (JSON.stringify(this[data.field]) !== JSON.stringify(data.to)) {
             throw new TaskUndoError(
                `${this.id}'s ${data.field} has changed since event ${eventId}`,
