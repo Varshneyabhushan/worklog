@@ -407,8 +407,30 @@ button.quiet {
 
 .task-page {
    display: grid;
-   grid-template-columns: minmax(0, 46rem) 18rem;
-   gap: 48px;
+   grid-template-columns: minmax(0, 1fr) 18rem;
+   grid-template-areas:
+      "head head"
+      "body fields"
+      "history history";
+   column-gap: 48px;
+   max-width: 70rem;
+}
+
+.task-head {
+   grid-area: head;
+}
+
+.task-body {
+   grid-area: body;
+}
+
+.task-fields {
+   grid-area: fields;
+   padding-top: 12px;
+}
+
+.task-history {
+   grid-area: history;
 }
 
 .task-meta {
@@ -454,6 +476,7 @@ button.quiet {
 }
 
 .timeline > li.update {
+   grid-template-columns: auto auto minmax(0, 1fr);
    background: var(--surface);
    border: 1px solid var(--rule);
    border-left: 0;
@@ -474,14 +497,12 @@ button.quiet {
    color: var(--review);
 }
 
-.timeline .markdown p:first-child {
-   margin-top: 0;
+.timeline > li.update > div {
+   grid-column: 1 / -1;
 }
 
-.comment {
-   color: var(--ink-soft);
-   border-left: 2px dotted var(--ink-soft);
-   padding-left: 0.6rem;
+.timeline .markdown p:first-child {
+   margin-top: 0;
 }
 
 .add-update {
@@ -627,6 +648,10 @@ dialog::backdrop {
    .task-page,
    .days {
       grid-template-columns: 1fr;
+   }
+
+   .task-page {
+      grid-template-areas: "head" "fields" "body" "history";
    }
 
    .day-list {

@@ -65,7 +65,7 @@ export function TaskPage({ id }: { id: string }) {
 
    return (
       <article className="task-page">
-         <div className="task-main">
+         <header className="task-head">
             <p className="task-meta">
                <span className="stub">{task.id}</span>
                {ref && <span className="chip">{ref}</span>}
@@ -96,7 +96,9 @@ export function TaskPage({ id }: { id: string }) {
                   Undo last change
                </button>
             </div>
+         </header>
 
+         <div className="task-body">
             <Description task={task} onSave={(description) => save({ description })} />
 
             {subTasks.length > 0 && (
@@ -122,58 +124,57 @@ export function TaskPage({ id }: { id: string }) {
                   </div>
                </section>
             )}
-
-            <section>
-               <h2>History and updates</h2>
-               <ol className="timeline">
-                  {timeline(task.events, updates).map((entry, index) => (
-                     <li key={index} className={entry.kind}>
-                        <time dateTime={entry.at} title={entry.at}>
-                           {shortDate(localDate(entry.at, timeZone))}{" "}
-                           {localTime(entry.at, timeZone)}
-                        </time>
-                        {!isSelf(entry.by) && <ActorBadge who={entry.by} />}
-                        {entry.kind === "event" ? (
-                           <span className="muted">{entry.text}</span>
-                        ) : (
-                           <div className={entry.update.kind}>
-                              <Markdown text={entry.update.body} />
-                              {entry.update.kind === "comment" && (
-                                 <span className="pill">comment</span>
-                              )}
-                              <button
-                                 className="quiet"
-                                 onClick={() =>
-                                    act(() =>
-                                       api.setKind(
-                                          entry.update.id,
-                                          entry.update.kind === "update" ? "comment" : "update",
-                                       ),
-                                    )
-                                 }
-                              >
-                                 {entry.update.kind === "update"
-                                    ? "Make it a comment"
-                                    : "Make it an update"}
-                              </button>
-                           </div>
-                        )}
-                     </li>
-                  ))}
-               </ol>
-               <LiveConsole task={task} />
-               <AddUpdate
-                  onAdd={(body, kind) =>
-                     guard(
-                        task,
-                        null,
-                        () => api.addUpdate(task.id, body, kind),
-                        kind === "update" ? "Update posted" : "Comment posted",
-                     )
-                  }
-               />
-            </section>
          </div>
+
+         <section className="task-history">
+            <h2>History and updates</h2>
+            <ol className="timeline">
+               {timeline(task.events, updates).map((entry, index) => (
+                  <li key={index} className={entry.kind}>
+                     <time dateTime={entry.at} title={entry.at}>
+                        {shortDate(localDate(entry.at, timeZone))} {localTime(entry.at, timeZone)}
+                     </time>
+                     {!isSelf(entry.by) && <ActorBadge who={entry.by} />}
+                     {entry.kind === "event" ? (
+                        <span className="muted">{entry.text}</span>
+                     ) : (
+                        <div className={entry.update.kind}>
+                           <Markdown text={entry.update.body} />
+                           {entry.update.kind === "comment" && (
+                              <span className="pill">comment</span>
+                           )}
+                           <button
+                              className="quiet"
+                              onClick={() =>
+                                 act(() =>
+                                    api.setKind(
+                                       entry.update.id,
+                                       entry.update.kind === "update" ? "comment" : "update",
+                                    ),
+                                 )
+                              }
+                           >
+                              {entry.update.kind === "update"
+                                 ? "Make it a comment"
+                                 : "Make it an update"}
+                           </button>
+                        </div>
+                     )}
+                  </li>
+               ))}
+            </ol>
+            <LiveConsole task={task} />
+            <AddUpdate
+               onAdd={(body, kind) =>
+                  guard(
+                     task,
+                     null,
+                     () => api.addUpdate(task.id, body, kind),
+                     kind === "update" ? "Update posted" : "Comment posted",
+                  )
+               }
+            />
+         </section>
 
          <aside className="task-fields">
             <Fields
