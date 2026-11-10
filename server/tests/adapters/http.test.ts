@@ -1,9 +1,9 @@
 import { Router } from "express";
 import pino from "pino";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import createHttpApp from "../../src/adapters/http";
-import { TASK, makeApp } from "../fakes/app";
+import { INVESTIGATOR, TASK, makeApp } from "../fakes/app";
 
 function http() {
    const { useCases } = makeApp();
@@ -69,5 +69,49 @@ describe("HTTP adapter", () => {
 
    it("refuses a request whose Host header isn't loopback", async () => {
       await request(http()).get("/health").set("Host", "evil.example.com").expect(403);
+   });
+
+   describe("GET /api/tasks/:id/run", () => {
+      function withApp() {
+         const app = makeApp();
+         const server = createHttpApp({
+            useCases: app.useCases,
+            logger: pino({ level: "silent" }),
+            host: "127.0.0.1",
+            mcpRouter: Router(),
+            staticDir: null,
+         });
+         return { ...app, server };
+      }
+
+      it("is null for a task with no run", async () => {
+         const { server } = withApp();
+         await request(server).post("/api/tasks").send(TASK).expect(201);
+         await request(server).get("/api/tasks/W-1/run").expect(200, { data: null });
+      });
+
+      it("404s an unknown task", async () => {
+         const { server } = withApp();
+         const missing = await request(server).get("/api/tasks/W-999/run").expect(404);
+         expect(missing.body.error.code).toBe("TASK_NOT_FOUND");
+      });
+
+      it("shows the steps of a run going on", async () => {
+         const { server, useCases, claude } = withApp();
+         await useCases.createTask.execute({
+            ...TASK,
+            assignee: { type: INVESTIGATOR.type, name: INVESTIGATOR.name },
+         });
+         claude.progress = [{ kind: "action", text: "Reading SKILL.md" }];
+         let release = () => {};
+         claude.midRun = () => new Promise<void>((resolve) => (release = resolve));
+         const running = useCases.runAgent.execute({ id: "W-1" });
+         await vi.waitFor(() => expect(claude.requests).toHaveLength(1));
+
+         const live = await request(server).get("/api/tasks/W-1/run").expect(200);
+         expect(live.body.data.steps).toMatchObject([{ kind: "action", text: "Reading SKILL.md" }]);
+         release();
+         await running;
+      });
    });
 });

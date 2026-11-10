@@ -3,6 +3,7 @@ import type { Logger } from "pino";
 import type CreateTaskUseCase from "../../../useCases/createTask";
 import type DecideReviewUseCase from "../../../useCases/decideReview";
 import type EditTaskUseCase from "../../../useCases/editTask";
+import type GetLiveRunUseCase from "../../../useCases/getLiveRun";
 import type GetTaskUseCase from "../../../useCases/getTask";
 import type ListTasksUseCase from "../../../useCases/listTasks";
 import type LogWorkUseCase from "../../../useCases/logWork";
@@ -18,6 +19,7 @@ export interface TasksRouterDependencies {
    createTask: CreateTaskUseCase;
    logWork: LogWorkUseCase;
    getTask: GetTaskUseCase;
+   getLiveRun: GetLiveRunUseCase;
    listTasks: ListTasksUseCase;
    editTask: EditTaskUseCase;
    moveTask: MoveTaskUseCase;
@@ -69,6 +71,14 @@ export function createTasksRouter(deps: TasksRouterDependencies, logger: Logger)
    router.get(
       "/:id",
       handle(logger, "GET /tasks/:id", 200, (req) => deps.getTask.execute({ id: req.params.id })),
+   );
+
+   /** GET /api/tasks/:id/run · 200 live run or null · 404 */
+   router.get(
+      "/:id/run",
+      handle(logger, "GET /tasks/:id/run", 200, (req) =>
+         deps.getLiveRun.execute({ id: req.params.id }),
+      ),
    );
 
    /** PATCH /api/tasks/:id · 200 · 400 · 404 · 409 */
