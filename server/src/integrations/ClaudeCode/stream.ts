@@ -31,6 +31,8 @@ const firstLine = (text: string): string | null =>
 /** Reads `claude -p --output-format stream-json` line by line into the run's progress. */
 export class ClaudeStream {
    private final: ClaudeResult | null = null;
+   private calls = 0;
+   private session: string | null = null;
    private items = new Map<string, PlanItem>();
    private readonly creating = new Map<string, Omit<PlanItem, "status">>();
    private readonly listing = new Set<string>();
@@ -39,6 +41,14 @@ export class ClaudeStream {
 
    get result(): ClaudeResult | null {
       return this.final;
+   }
+
+   get toolCalls(): number {
+      return this.calls;
+   }
+
+   get sessionId(): string | null {
+      return this.session;
    }
 
    line(raw: string): void {
@@ -52,7 +62,9 @@ export class ClaudeStream {
       const content = isJson(message.message) ? message.message.content : null;
       const blocks = Array.isArray(content) ? content.filter(isJson) : [];
 
-      if (message.type === "assistant") blocks.forEach((block) => this.said(block));
+      if (message.type === "system" && message.subtype === "init") {
+         this.session = str(message.session_id);
+      } else if (message.type === "assistant") blocks.forEach((block) => this.said(block));
       else if (message.type === "user") {
          for (const block of blocks) {
             const id = str(block.tool_use_id);
@@ -68,6 +80,7 @@ export class ClaudeStream {
          return;
       }
       if (block.type !== "tool_use") return;
+      this.calls += 1;
       const name = str(block.name) ?? "";
       const input = isJson(block.input) ? block.input : {};
       const id = str(block.id) ?? "";

@@ -159,4 +159,14 @@ describe("Claude stream", () => {
          items: [{ subject: "A", activeForm: "Aing", status: "completed" }],
       });
    });
+
+   it("counts the top-level tool calls", () => {
+      expect(feed("stream-plan.jsonl").stream.toolCalls).toBe(6);
+      expect(feed("stream-subagent.jsonl").stream.toolCalls).toBe(1);
+   });
+
+   it("reads the session from the init line", () => {
+      expect(feed("stream-plan.jsonl").stream.sessionId).toBe("s-1");
+      expect(new ClaudeStream(() => {}).sessionId).toBeNull();
+   });
 });

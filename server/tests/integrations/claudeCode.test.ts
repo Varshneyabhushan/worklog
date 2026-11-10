@@ -3,7 +3,10 @@ import os from "os";
 import path from "path";
 import { describe, expect, it, vi } from "vitest";
 import type { AgentProgress } from "../../src/entities/run";
-import ClaudeCode, { AgentRunFailedError } from "../../src/integrations/ClaudeCode";
+import ClaudeCode, {
+   AgentRunCancelledError,
+   AgentRunFailedError,
+} from "../../src/integrations/ClaudeCode";
 
 /** A stand-in for the CLI: a node script that sees the same arguments, stdin and folder. */
 function fakeClaude(body: string): { bin: string; runsDir: string } {
@@ -17,12 +20,13 @@ function fakeClaude(body: string): { bin: string; runsDir: string } {
    return { bin, runsDir: path.join(root, "runs") };
 }
 
-const engine = (fake: { bin: string; runsDir: string }, timeoutMs = 10_000) =>
+const engine = (fake: { bin: string; runsDir: string }, timeoutMs = 10_000, killGraceMs = 10_000) =>
    new ClaudeCode({
       ...fake,
       readMcpUrl: "http://127.0.0.1:8765/mcp/read",
       timeoutMs,
       maxBudgetUsd: 5,
+      killGraceMs,
    });
 
 const BASH_LINE = JSON.stringify({
@@ -34,6 +38,7 @@ const BASH_LINE = JSON.stringify({
       ],
    },
 });
+const INIT_LINE = JSON.stringify({ type: "system", subtype: "init", session_id: "s-1" });
 const RESULT_LINE = JSON.stringify({ type: "result", subtype: "success", result: "Done." });
 
 const REQUEST = {
@@ -184,6 +189,54 @@ describe("Claude Code engine", () => {
       await expect(engine(fake).run(REQUEST)).rejects.toThrow(
          new AgentRunFailedError("claude exited with code 1: boom"),
       );
+   });
+
+   it("stops the CLI when cancelled", async () => {
+      const fake = fakeClaude(`
+         console.log(${JSON.stringify(INIT_LINE)});
+         console.log(${JSON.stringify(BASH_LINE)});
+         setTimeout(() => {}, 60_000);`);
+      const controller = new AbortController();
+      const started = Date.now();
+      const running = engine(fake).run({
+         ...REQUEST,
+         signal: controller.signal,
+         onProgress: () => controller.abort(),
+      });
+      await expect(running).rejects.toMatchObject({
+         constructor: AgentRunCancelledError,
+         toolCalls: 1,
+         sessionId: "s-1",
+      });
+      expect(Date.now() - started).toBeLessThan(2000);
+   });
+
+   it("kills a CLI that ignores SIGTERM", async () => {
+      const fake = fakeClaude(`
+         process.on("SIGTERM", () => {});
+         console.log(${JSON.stringify(BASH_LINE)});
+         setInterval(() => {}, 1000);`);
+      const controller = new AbortController();
+      const running = engine(fake, 10_000, 200).run({
+         ...REQUEST,
+         signal: controller.signal,
+         onProgress: () => controller.abort(),
+      });
+      await expect(running).rejects.toBeInstanceOf(AgentRunCancelledError);
+   });
+
+   it("rejects at once when cancelled before it starts", async () => {
+      const fake = fakeClaude(`require("fs").writeFileSync("started", "yes");`);
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+         engine(fake).run({ ...REQUEST, signal: controller.signal }),
+      ).rejects.toMatchObject({
+         constructor: AgentRunCancelledError,
+         toolCalls: null,
+         sessionId: null,
+      });
+      expect(fs.existsSync(path.join(fake.runsDir, "W-7", "started"))).toBe(false);
    });
 
    it("fails when the CLI is missing", async () => {

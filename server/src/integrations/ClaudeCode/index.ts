@@ -2,7 +2,7 @@ import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import type { AgentProgress } from "../../entities/run";
-import { AgentRunFailedError } from "./errors";
+import { AgentRunCancelledError, AgentRunFailedError } from "./errors";
 import { ClaudeStream, type ClaudeResult } from "./stream";
 
 export * from "./errors";
@@ -14,6 +14,7 @@ export interface AgentRunRequest {
    /** The session to continue, when the agent has worked on the task before. */
    resume: string | null;
    onProgress?: (progress: AgentProgress) => void;
+   signal?: AbortSignal;
 }
 
 export interface AgentReply {
@@ -38,6 +39,7 @@ export interface ClaudeCodeSettings {
    readMcpUrl: string;
    timeoutMs: number;
    maxBudgetUsd: number;
+   killGraceMs?: number;
 }
 
 const READ_SERVER = "worklog-read";
@@ -46,8 +48,17 @@ const KILL_GRACE_MS = 10_000;
 export default class ClaudeCode implements AgentEngine {
    constructor(private readonly settings: ClaudeCodeSettings) {}
 
-   run({ agent, taskId, prompt, resume, onProgress }: AgentRunRequest): Promise<AgentReply> {
-      const { bin, runsDir, timeoutMs } = this.settings;
+   run({
+      agent,
+      taskId,
+      prompt,
+      resume,
+      onProgress,
+      signal,
+   }: AgentRunRequest): Promise<AgentReply> {
+      const { bin, runsDir, timeoutMs, killGraceMs = KILL_GRACE_MS } = this.settings;
+      const started = Date.now();
+      if (signal?.aborted) return Promise.reject(new AgentRunCancelledError(null, null, 0));
       const workDir = path.join(runsDir, taskId);
       fs.mkdirSync(workDir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -81,12 +92,21 @@ export default class ClaudeCode implements AgentEngine {
       });
       child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
 
+      const stop = () => {
+         child.kill("SIGTERM");
+         setTimeout(() => child.kill("SIGKILL"), killGraceMs).unref();
+      };
       let timedOut = false;
       const timer = setTimeout(() => {
          timedOut = true;
-         child.kill("SIGTERM");
-         setTimeout(() => child.kill("SIGKILL"), KILL_GRACE_MS).unref();
+         stop();
       }, timeoutMs);
+      let cancelled = false;
+      const cancel = () => {
+         cancelled = true;
+         stop();
+      };
+      signal?.addEventListener("abort", cancel, { once: true });
 
       return new Promise((resolve, reject) => {
          child.on("error", (err) => {
@@ -95,10 +115,17 @@ export default class ClaudeCode implements AgentEngine {
          });
          child.on("close", (code) => {
             clearTimeout(timer);
+            signal?.removeEventListener("abort", cancel);
             if (pending !== "") stream.line(pending);
             fs.writeFileSync(path.join(workDir, `${stamp}.jsonl`), stdout);
             if (stderr !== "") fs.writeFileSync(path.join(workDir, `${stamp}.err`), stderr);
 
+            if (cancelled) {
+               const calls = stream.toolCalls === 0 ? null : stream.toolCalls;
+               return reject(
+                  new AgentRunCancelledError(calls, stream.sessionId, Date.now() - started),
+               );
+            }
             if (timedOut) {
                const minutes = Math.round(timeoutMs / 60_000);
                return reject(new AgentRunFailedError(`no answer within ${minutes} minutes`));
