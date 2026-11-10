@@ -1001,6 +1001,10 @@ dialog::backdrop {
    cursor: pointer;
 }
 
+.mention-list li .pill {
+   justify-self: start;
+}
+
 .mention-list li span.small {
    display: -webkit-box;
    -webkit-line-clamp: 1;
@@ -1009,5 +1013,13 @@ dialog::backdrop {
 }
 
 .mention-list li[aria-selected="true"] {
-   background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+   background: var(--accent-soft);
+   box-shadow: inset 3px 0 var(--accent);
+}
+
+.assignee {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 6px;
+   align-items: center;
 }

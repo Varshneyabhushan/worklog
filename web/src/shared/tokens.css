@@ -221,6 +221,7 @@ textarea {
    padding: 1px 8px;
    background: color-mix(in srgb, var(--ink) 6%, var(--surface));
    color: var(--ink-soft);
+   white-space: nowrap;
 }
 
 .pill.high,
@@ -245,6 +246,7 @@ textarea {
 
 .pill.actor[style] {
    color: color-mix(in srgb, var(--agent) 60%, var(--ink));
+   background: color-mix(in srgb, var(--agent) 14%, var(--surface));
 }
 
 .pill.running {
