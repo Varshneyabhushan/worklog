@@ -50,4 +50,9 @@ describe("live run window", () => {
       applyProgress(run, { kind: "action", text: "Reading SKILL.md" }, AT, 5);
       expect(run.steps).toEqual([]);
    });
+
+   it.each([0, -1])("keeps no steps with a limit of %i", (limit) => {
+      const run = applyProgress(fresh(), { kind: "action", text: "a" }, AT, limit);
+      expect(run.steps).toEqual([]);
+   });
 });

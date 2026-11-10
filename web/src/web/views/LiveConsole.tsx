@@ -53,8 +53,8 @@ export function LiveConsole({ task }: { task: Task }) {
          )}
          {steps.length > 0 && (
             <ul className="live-log">
-               {steps.map((step) => (
-                  <li key={`${step.at}-${step.text}`} className={step.kind} title={step.text}>
+               {steps.map((step, index) => (
+                  <li key={index} className={step.kind} title={step.text}>
                      {step.kind === "remark" ? `“${step.text}”` : step.text}
                   </li>
                ))}

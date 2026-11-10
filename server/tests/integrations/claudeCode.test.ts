@@ -139,6 +139,17 @@ describe("Claude Code engine", () => {
       expect((await engine(fake).run(REQUEST)).answer).toBe("Done.");
    });
 
+   it("keeps a character split across writes whole", async () => {
+      const line = JSON.stringify({ type: "result", subtype: "success", result: "a — b" }) + "\n";
+      const bytes = Buffer.from(line);
+      const cut = bytes.indexOf(Buffer.from("—")) + 1;
+      const fake = fakeClaude(`
+         const bytes = Buffer.from(${JSON.stringify(bytes.toString("base64"))}, "base64");
+         process.stdout.write(bytes.subarray(0, ${cut}));
+         setTimeout(() => process.stdout.write(bytes.subarray(${cut})), 50);`);
+      expect((await engine(fake).run(REQUEST)).answer).toBe("a — b");
+   });
+
    it("survives a progress callback that throws", async () => {
       const fake = fakeClaude(
          `console.log(${JSON.stringify(BASH_LINE)}); console.log(${JSON.stringify(RESULT_LINE)});`,

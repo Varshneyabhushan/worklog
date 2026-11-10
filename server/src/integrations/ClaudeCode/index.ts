@@ -72,8 +72,8 @@ export default class ClaudeCode implements AgentEngine {
       let stdout = "";
       let pending = "";
       let stderr = "";
-      child.stdout.on("data", (chunk: Buffer) => {
-         const text = chunk.toString();
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", (text: string) => {
          stdout += text;
          const lines = (pending + text).split("\n");
          pending = lines.pop() ?? "";

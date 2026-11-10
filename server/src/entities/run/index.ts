@@ -44,5 +44,5 @@ export function applyProgress(
       kind: progress.kind,
       text: capped(progress.text),
    };
-   return { ...run, steps: [...run.steps, step].slice(-limit) };
+   return { ...run, steps: limit < 1 ? [] : [...run.steps, step].slice(-Math.floor(limit)) };
 }
