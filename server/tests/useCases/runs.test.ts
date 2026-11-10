@@ -24,6 +24,9 @@ async function assigned(app = makeApp()) {
    return { ...app, id: task.id };
 }
 
+const bodies = async (app: Awaited<ReturnType<typeof assigned>>) =>
+   (await app.useCases.getTask.execute({ id: app.id })).updates.map((update) => update.body);
+
 describe("agent runs", () => {
    it("lists a task assigned to a Claude agent as waiting for a run", async () => {
       const { useCases, id } = await assigned();
@@ -246,6 +249,41 @@ describe("agent runs", () => {
 
       const closed = await useCases.logWork.execute({ ...TASK, update: "Done already." });
       await expect(post(closed.task.id, "@reviewer look")).rejects.toThrow("is closed");
+   });
+
+   it("refuses a mention of another agent mid-run, posting nothing", async () => {
+      const app = await assigned();
+      const { useCases, agents, claude, id } = app;
+      agents.agents = [...agents.agents, { ...INVESTIGATOR, name: "reviewer" }];
+      let refusal: unknown = null;
+      claude.midRun = async () => {
+         refusal = await useCases.addUpdate
+            .execute({ taskId: id, body: "@reviewer look", kind: "comment" })
+            .catch((err: unknown) => err);
+      };
+      await useCases.runAgent.execute({ id });
+      expect(refusal).toBeInstanceOf(TaskRunGoingError);
+      expect(await bodies(app)).not.toContain("@reviewer look");
+   });
+
+   it("refuses a reply while a mentioned agent works, posting nothing", async () => {
+      const app = await assigned();
+      const { useCases, claude, id } = app;
+      await useCases.runAgent.execute({ id });
+      await useCases.addUpdate.execute({
+         taskId: id,
+         body: "@fde-investigator again",
+         kind: "comment",
+      });
+      let refusal: unknown = null;
+      claude.midRun = async () => {
+         refusal = await useCases.decideReview
+            .execute({ id, decision: "reply", comment: "never mind" })
+            .catch((err: unknown) => err);
+      };
+      await useCases.runAgent.execute({ id });
+      expect(refusal).toBeInstanceOf(TaskRunGoingError);
+      expect(await bodies(app)).not.toContain("never mind");
    });
 
    it("refuses undoing an assignee change while a run is going", async () => {

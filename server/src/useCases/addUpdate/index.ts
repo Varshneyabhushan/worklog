@@ -31,6 +31,7 @@ export default class AddUpdateUseCase {
       if (agent && task.activeRun && sameActor(task.activeRun.by, agent)) {
          throw new AgentMentionConflictError(`${agent.name} is already working on ${taskId}`);
       }
+      if (agent) task.assertNoRunGoing();
 
       const now = this.ctx.clock.now();
       // update first, history after: a crash between leaves an update missing only its history line

@@ -32,6 +32,7 @@ export default class DecideReviewUseCase {
       if (!current.isInReview) throw new TaskNotInReviewError(id);
       const agent = decision === "reply" ? current.lastRunAgent : null;
       if (decision === "reply" && agent === null) throw new NoAgentToReplyToError(id);
+      if (decision === "reply") current.assertNoRunGoing();
 
       const now = this.ctx.clock.now();
       if (comment !== undefined && comment.trim() !== "") {
