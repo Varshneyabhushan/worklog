@@ -21,6 +21,7 @@
    --fs-ui: 13px;
    --fs-meta: 12px;
    --seg-on: var(--surface);
+   --console: color-mix(in srgb, var(--ink) 4%, var(--paper));
    color-scheme: light dark;
 }
 
@@ -42,6 +43,7 @@
       --done: #86efac;
       --danger: #f87171;
       --seg-on: color-mix(in srgb, var(--ink) 12%, var(--surface));
+      --console: color-mix(in srgb, var(--paper) 60%, black);
    }
 }
 
@@ -63,6 +65,7 @@
    --done: #86efac;
    --danger: #f87171;
    --seg-on: color-mix(in srgb, var(--ink) 12%, var(--surface));
+   --console: color-mix(in srgb, var(--paper) 60%, black);
 }
 
 :root[data-theme="light"] {

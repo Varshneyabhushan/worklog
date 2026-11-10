@@ -1025,7 +1025,7 @@ dialog::backdrop {
    padding: 8px 10px;
    border: 1px dashed color-mix(in srgb, var(--agent) 55%, var(--rule));
    border-radius: 8px;
-   background: color-mix(in srgb, var(--paper) 60%, black);
+   background: var(--console);
 }
 
 .live-head {
@@ -1098,7 +1098,7 @@ dialog::backdrop {
 
 .live-log li::before {
    content: "› ";
-   color: var(--agent);
+   color: color-mix(in srgb, var(--agent) 70%, var(--ink));
 }
 
 .live-log .remark {
@@ -1128,7 +1128,7 @@ dialog::backdrop {
 .live-log li:last-child::after {
    content: "▍";
    margin-left: 2px;
-   color: var(--agent);
+   color: color-mix(in srgb, var(--agent) 70%, var(--ink));
    animation: blink 1s step-end infinite;
 }
 
