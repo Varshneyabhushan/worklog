@@ -22,8 +22,8 @@ export function startTodaySnapshotWorker(deps: TodaySnapshotDependencies): () =>
          .catch((err) => deps.logger.error({ err }, "today snapshot failed"));
 
    let pending: NodeJS.Timeout | null = null;
-   const unsubscribe = deps.watchChanges.execute(() => {
-      if (pending !== null) return;
+   const unsubscribe = deps.watchChanges.execute((change) => {
+      if (change.kind === "run" || pending !== null) return;
       pending = setTimeout(() => {
          pending = null;
          void write();
