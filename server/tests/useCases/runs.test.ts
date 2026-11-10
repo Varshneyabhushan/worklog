@@ -469,6 +469,25 @@ describe("agent runs", () => {
          expect(task.events.filter((event) => event.data.kind === "run_finished")).toHaveLength(1);
       });
 
+      it("replies to the agent that answered, not one cancelled since", async () => {
+         const { useCases, agents, claude, id } = await assigned();
+         await useCases.runAgent.execute({ id });
+         agents.agents = [...agents.agents, { ...INVESTIGATOR, name: "reviewer" }];
+         await useCases.addUpdate.execute({ taskId: id, body: "@reviewer look", kind: "comment" });
+         claude.midRun = untilAborted;
+         const running = useCases.runAgent.execute({ id });
+         await vi.waitFor(() => expect(claude.requests).toHaveLength(2));
+         await useCases.cancelRun.execute({ id });
+         await running;
+
+         const task = await useCases.decideReview.execute({
+            id,
+            decision: "reply",
+            comment: "go on",
+         });
+         expect(task.assignee).toEqual(AGENT);
+      });
+
       it("refuses to cancel a task with no run", async () => {
          const { useCases, id } = await assigned();
          await expect(useCases.cancelRun.execute({ id })).rejects.toThrow(TaskRunConflictError);

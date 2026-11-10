@@ -9,6 +9,17 @@ export function cancelQuestion(running: string, target: string | null): string {
    return `${running} is still running. Do you want to cancel it and ${ask}?`;
 }
 
+export async function cancelThenRetry(
+   cancel: () => Promise<unknown>,
+   change: () => Promise<unknown>,
+): Promise<void> {
+   // the run may have ended while the dialog was open; the change is then free to go
+   await cancel().catch((err: unknown) => {
+      if (!(err instanceof ApiError && err.code === "TASK_RUN_CONFLICT")) throw err;
+   });
+   await change();
+}
+
 /** Runs a change that the service refuses while an agent works, offering to cancel the run first. */
 export function useRunGuard() {
    const act = useAction();
@@ -45,10 +56,7 @@ export function useRunGuard() {
          }),
       );
       if (!confirmed) return false;
-      return act(async () => {
-         await api.cancelRun(task.id);
-         await change();
-      }, done);
+      return act(() => cancelThenRetry(() => api.cancelRun(task.id), change), done);
    };
 
    return { guard, dialog: <ConfirmDialog request={request} /> };

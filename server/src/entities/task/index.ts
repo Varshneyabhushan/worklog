@@ -183,9 +183,12 @@ export class Task {
       return session;
    }
 
-   /** The agent of the latest finished run, which a reply from review hands the task back to. */
+   /** The agent of the latest run not cancelled, which a reply from review hands the task back to. */
    get lastRunAgent(): Actor | null {
-      return this.latest(({ data }) => data.kind === "run_finished")?.by ?? null;
+      return (
+         this.latest(({ data }) => data.kind === "run_finished" && data.outcome !== "cancelled")
+            ?.by ?? null
+      );
    }
 
    startRun(at: Date, agent: Actor, resumes: string | null): Task {
