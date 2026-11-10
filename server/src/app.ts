@@ -19,6 +19,7 @@ import { SearchService } from "./services/search";
 import { TaskService } from "./services/task";
 import { UpdateService } from "./services/update";
 import AbandonRunsUseCase from "./useCases/abandonRuns";
+import CancelRunUseCase from "./useCases/cancelRun";
 import AddDayNoteUseCase from "./useCases/addDayNote";
 import AddMeetingUseCase from "./useCases/addMeeting";
 import AddUpdateUseCase from "./useCases/addUpdate";
@@ -100,6 +101,7 @@ export function createUseCases(settings: AppSettings) {
       purgeTask: new PurgeTaskUseCase(tasks, ctx),
       runAgent: new RunAgentUseCase(tasks, updates, claude, live, ctx),
       getLiveRun: new GetLiveRunUseCase(tasks, live),
+      cancelRun: new CancelRunUseCase(tasks, updates, live, ctx),
       listPendingRuns: new ListPendingRunsUseCase(tasks),
       abandonRuns: new AbandonRunsUseCase(tasks, updates, ctx),
       addUpdate: new AddUpdateUseCase(tasks, updates, agents, ctx),

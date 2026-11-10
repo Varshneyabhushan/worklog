@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SELF } from "../../src/entities/actor";
 import { AgentRunFailedError } from "../../src/integrations/ClaudeCode";
-import { TaskRunGoingError } from "../../src/entities/task";
+import type { AgentProgress } from "../../src/entities/run";
+import { TaskRunConflictError, TaskRunGoingError } from "../../src/entities/task";
+import type { AgentRunRequest } from "../../src/integrations/ClaudeCode";
+import { cancelledText } from "../../src/useCases/shared/runs";
 import { TaskNotFoundError } from "../../src/services/task/errors";
 import {
    InvalidDecideReviewInputError,
@@ -390,6 +393,93 @@ describe("agent runs", () => {
          expect(claude.requests[0].prompt).not.toContain(RESUME);
          expect(claude.requests[1].prompt).toContain(PLAN);
          expect(claude.requests[1].prompt).toContain(RESUME);
+      });
+   });
+
+   describe("cancelling", () => {
+      const untilAborted = (request: AgentRunRequest) =>
+         new Promise<void>((resolve) =>
+            request.signal!.addEventListener("abort", () => resolve(), { once: true }),
+         );
+
+      async function working(progress: AgentProgress[] = []) {
+         const app = await assigned();
+         app.claude.progress = progress;
+         app.claude.midRun = untilAborted;
+         const running = app.useCases.runAgent.execute({ id: app.id });
+         await vi.waitFor(() => expect(app.claude.requests).toHaveLength(1));
+         return { ...app, running };
+      }
+
+      const lastFinish = (task: { events: { data: { kind: string } }[] }) =>
+         task.events.filter((event) => event.data.kind === "run_finished").at(-1)?.data;
+
+      it("cancels a working run and hands the task back", async () => {
+         const { useCases, running, id } = await working([
+            { kind: "action", text: "Reading SKILL.md" },
+            { kind: "action", text: "Query GCP logs" },
+         ]);
+         const task = await useCases.cancelRun.execute({ id });
+         await running;
+         const { updates } = await useCases.getTask.execute({ id });
+         expect(updates.at(-1)?.body.startsWith("Run cancelled after 2 tool calls.")).toBe(true);
+         expect(task).toMatchObject({ status: "picked", assignee: SELF });
+         expect(lastFinish(task)).toMatchObject({ outcome: "cancelled", cancelledBy: SELF });
+      });
+
+      it("reassigns straight after cancelling", async () => {
+         const { useCases, running, id } = await working();
+         await useCases.cancelRun.execute({ id });
+         await running;
+         await expect(useCases.editTask.execute({ id, assignee: AGENT })).resolves.toMatchObject({
+            assignee: AGENT,
+         });
+      });
+
+      it("says only that it was cancelled when nothing ran", async () => {
+         const { useCases, running, id } = await working();
+         await useCases.cancelRun.execute({ id });
+         await running;
+         const { updates } = await useCases.getTask.execute({ id });
+         expect(updates.at(-1)?.body.startsWith("Run cancelled.")).toBe(true);
+      });
+
+      it("lets an answer that came first stand", async () => {
+         const { useCases, claude, id } = await assigned();
+         claude.ignoreAbort = true;
+         let cancelling: Promise<unknown> = Promise.resolve();
+         claude.midRun = () => {
+            cancelling = useCases.cancelRun.execute({ id });
+         };
+         await useCases.runAgent.execute({ id });
+         const task = await useCases.getTask.execute({ id });
+         await expect(cancelling).resolves.toBeTruthy();
+         expect(task.task.status).toBe("in_review");
+         expect(lastFinish(task.task)).toMatchObject({ outcome: "answered" });
+      });
+
+      it("closes the run once when cancelled twice", async () => {
+         const { useCases, running, id } = await working();
+         await Promise.all([
+            useCases.cancelRun.execute({ id }),
+            useCases.cancelRun.execute({ id }),
+         ]);
+         await running;
+         const { task } = await useCases.getTask.execute({ id });
+         expect(task.events.filter((event) => event.data.kind === "run_finished")).toHaveLength(1);
+      });
+
+      it("refuses to cancel a task with no run", async () => {
+         const { useCases, id } = await assigned();
+         await expect(useCases.cancelRun.execute({ id })).rejects.toThrow(TaskRunConflictError);
+      });
+
+      it.each([
+         [null, "Run cancelled."],
+         [1, "Run cancelled after 1 tool call."],
+         [7, "Run cancelled after 7 tool calls."],
+      ])("words %s tool calls as %s", (calls, text) => {
+         expect(cancelledText(calls)).toBe(text);
       });
    });
 });

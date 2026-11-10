@@ -52,31 +52,8 @@ function notes(updates: Update[], timeZone: string): string[] {
    });
 }
 
-export interface RunSummary {
-   agent: Actor;
-   durationMs: number | null;
-   costUsd: number | null;
-   sessionId: string | null;
-   refusedTools: string[];
-}
-
-export function runFooter({ agent, durationMs, costUsd, sessionId, refusedTools }: RunSummary) {
-   const facts = [`${agent.type}/${agent.name}`];
-   if (durationMs !== null) facts.push(duration(durationMs));
-   if (costUsd !== null) facts.push(`$${costUsd.toFixed(2)}`);
-   const lines = ["", "---", facts.join(" · ")];
-   if (sessionId !== null) lines.push(`Session ${sessionId}: claude --resume ${sessionId}`);
-   if (refusedTools.length > 0) lines.push(`Refused without asking: ${refusedTools.join(", ")}`);
-   return lines.join("\n\n");
-}
-
 function who(actor: Actor): string {
    if (actor.type === "user") return "the user";
    if (actor.type === "system") return "a routine";
    return `${actor.type}/${actor.name}`;
-}
-
-function duration(ms: number): string {
-   const seconds = Math.round(ms / 1000);
-   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }

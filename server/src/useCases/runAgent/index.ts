@@ -1,14 +1,18 @@
-import { sameActor } from "../../entities/actor";
+import { type Actor, sameActor } from "../../entities/actor";
 import type { Task } from "../../entities/task";
-import type { AgentEngine, AgentReply } from "../../integrations/ClaudeCode";
+import {
+   AgentRunCancelledError,
+   type AgentEngine,
+   type AgentReply,
+} from "../../integrations/ClaudeCode";
 import type LiveRuns from "../../integrations/LiveRuns";
 import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";
 import type { UseCaseContext } from "../shared/context";
 import { parseInput } from "../shared/parseInput";
-import { closeRun } from "../shared/runs";
+import { cancelledText, closeRun, runFooter } from "../shared/runs";
 import { InvalidRunAgentInputError, TaskNotRunnableError } from "./errors";
-import { replyPrompt, runFooter, runPrompt } from "./prompt";
+import { replyPrompt, runPrompt } from "./prompt";
 import { RunAgentSchema } from "./schema";
 
 /**
@@ -42,12 +46,27 @@ export default class RunAgentUseCase {
            )
          : runPrompt(task, history, this.ctx.timeZone);
       const resume = session?.sessionId ?? null;
-      this.tasks.startRun(id, this.ctx.clock.now(), agent, resume);
-      this.live.start(id, agent, this.ctx.clock.now());
+      const now = this.ctx.clock.now();
+      this.tasks.startRun(id, now, agent, resume);
+      const signal = this.live.start(id, agent, now);
       this.ctx.changes.publish({ kind: "task", id });
+      try {
+         return await this.turn(id, agent, prompt, resume, signal);
+      } finally {
+         this.live.settle(id);
+      }
+   }
 
+   private async turn(
+      id: string,
+      agent: Actor,
+      prompt: string,
+      resume: string | null,
+      signal: AbortSignal,
+   ): Promise<Task> {
       let reply: AgentReply | null = null;
-      let failure: string | null;
+      let cancelled: AgentRunCancelledError | null = null;
+      let failure: string | null = null;
       try {
          reply = await this.claude.run({
             agent: agent.name,
@@ -55,12 +74,25 @@ export default class RunAgentUseCase {
             prompt,
             resume,
             onProgress: (progress) => this.live.apply(id, progress, this.ctx.clock.now()),
+            signal,
          });
          failure = reply.error ?? (reply.answer.trim() === "" ? "the agent gave no answer" : null);
       } catch (err) {
-         failure = err instanceof Error ? err.message : String(err);
+         if (err instanceof AgentRunCancelledError) cancelled = err;
+         else failure = err instanceof Error ? err.message : String(err);
       } finally {
          this.live.end(id);
+      }
+
+      const services = { tasks: this.tasks, updates: this.updates, ctx: this.ctx };
+      if (cancelled) {
+         const ended = { sessionId: cancelled.sessionId, durationMs: cancelled.durationMs };
+         const footer = runFooter({ ...ended, agent, costUsd: null, refusedTools: [] });
+         return closeRun(services, id, cancelledText(cancelled.toolCalls), footer, {
+            ...ended,
+            outcome: "cancelled",
+            cancelledBy: this.live.cancelledBy(id),
+         });
       }
 
       const finish = { sessionId: reply?.sessionId ?? null, durationMs: reply?.durationMs ?? null };
@@ -70,7 +102,6 @@ export default class RunAgentUseCase {
          costUsd: reply?.costUsd ?? null,
          refusedTools: reply?.refusedTools ?? [],
       });
-      const services = { tasks: this.tasks, updates: this.updates, ctx: this.ctx };
       if (failure !== null) {
          const text = `The run failed: ${failure}`;
          return closeRun(services, id, text, footer, { ...finish, outcome: "failed" });

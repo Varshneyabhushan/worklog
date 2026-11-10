@@ -1,4 +1,4 @@
-import { SELF } from "../../entities/actor";
+import { type Actor, SELF } from "../../entities/actor";
 import type { RunFinish, Task } from "../../entities/task";
 import { MAX_UPDATE_BODY } from "../../entities/update/validation";
 import type { TaskService } from "../../services/task";
@@ -38,4 +38,32 @@ export function closeRun(
    task = tasks.edit(id, { assignee: SELF }, now, agent);
    ctx.changes.publish({ kind: "task", id });
    return task;
+}
+
+export interface RunSummary {
+   agent: Actor;
+   durationMs: number | null;
+   costUsd: number | null;
+   sessionId: string | null;
+   refusedTools: string[];
+}
+
+export function runFooter({ agent, durationMs, costUsd, sessionId, refusedTools }: RunSummary) {
+   const facts = [`${agent.type}/${agent.name}`];
+   if (durationMs !== null) facts.push(duration(durationMs));
+   if (costUsd !== null) facts.push(`$${costUsd.toFixed(2)}`);
+   const lines = ["", "---", facts.join(" · ")];
+   if (sessionId !== null) lines.push(`Session ${sessionId}: claude --resume ${sessionId}`);
+   if (refusedTools.length > 0) lines.push(`Refused without asking: ${refusedTools.join(", ")}`);
+   return lines.join("\n\n");
+}
+
+export function cancelledText(toolCalls: number | null): string {
+   if (toolCalls === null) return "Run cancelled.";
+   return `Run cancelled after ${toolCalls} tool call${toolCalls === 1 ? "" : "s"}.`;
+}
+
+function duration(ms: number): string {
+   const seconds = Math.round(ms / 1000);
+   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }

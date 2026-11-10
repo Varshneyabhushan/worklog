@@ -3,7 +3,12 @@ import { createUseCases } from "../../src/app";
 import type { Agent } from "../../src/entities/actor";
 import type { AgentCatalog } from "../../src/integrations/AgentFolders";
 import type { AgentProgress } from "../../src/entities/run";
-import type { AgentEngine, AgentReply, AgentRunRequest } from "../../src/integrations/ClaudeCode";
+import {
+   AgentRunCancelledError,
+   type AgentEngine,
+   type AgentReply,
+   type AgentRunRequest,
+} from "../../src/integrations/ClaudeCode";
 import type { Clock } from "../../src/integrations/Clock";
 import type { FileWriter } from "../../src/integrations/FileSystem";
 import { openDatabase, type Db } from "../../src/persistence/sqlite/database";
@@ -49,7 +54,7 @@ export class FakeAgents implements AgentCatalog {
    }
 }
 
-/** Sends `progress`, waits on `midRun`, then answers with `reply` or throws `failure`. */
+/** Sends `progress`, waits on `midRun`, then answers, or throws `failure` or, once aborted, a cancel. */
 export class FakeClaude implements AgentEngine {
    readonly requests: AgentRunRequest[] = [];
    reply: AgentReply = {
@@ -62,12 +67,16 @@ export class FakeClaude implements AgentEngine {
    };
    failure: Error | null = null;
    progress: AgentProgress[] = [];
-   midRun: (() => void | Promise<void>) | null = null;
+   midRun: ((request: AgentRunRequest) => void | Promise<void>) | null = null;
+   ignoreAbort = false;
 
    async run(request: AgentRunRequest): Promise<AgentReply> {
       this.requests.push(request);
       this.progress.forEach((progress) => request.onProgress?.(progress));
-      await this.midRun?.();
+      await this.midRun?.(request);
+      if (request.signal?.aborted && !this.ignoreAbort) {
+         throw new AgentRunCancelledError(this.progress.length || null, "s-1", 1000);
+      }
       if (this.failure) throw this.failure;
       return this.reply;
    }
