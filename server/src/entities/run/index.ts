@@ -39,6 +39,10 @@ export function applyProgress(
    limit: number,
 ): LiveRun {
    if (progress.kind === "plan") return { ...run, plan: progress.items };
-   const step = { at: at.toISOString(), kind: progress.kind, text: capped(progress.text) };
+   const step = {
+      at: at.toISOString(),
+      kind: progress.kind,
+      text: capped(progress.text),
+   };
    return { ...run, steps: [...run.steps, step].slice(-limit) };
 }

@@ -13,12 +13,17 @@ const fresh = (): LiveRun => ({
 describe("live run window", () => {
    it("keeps only the last <limit> steps", () => {
       let run = fresh();
-      for (let n = 1; n <= 7; n++) run = applyProgress(run, { kind: "action", text: `a${n}` }, AT, 5);
+      for (let n = 1; n <= 7; n++)
+         run = applyProgress(run, { kind: "action", text: `a${n}` }, AT, 5);
       expect(run.steps.map((step) => step.text)).toEqual(["a3", "a4", "a5", "a6", "a7"]);
    });
 
    it("replaces the plan wholesale", () => {
-      const item = { subject: "Read FDE-450", activeForm: null, status: "pending" as const };
+      const item = {
+         subject: "Read FDE-450",
+         activeForm: null,
+         status: "pending" as const,
+      };
       let run = applyProgress(fresh(), { kind: "plan", items: [item, item] }, AT, 5);
       run = applyProgress(run, { kind: "plan", items: [item] }, AT, 5);
       expect(run.plan).toHaveLength(1);
@@ -33,7 +38,11 @@ describe("live run window", () => {
 
    it("stamps steps with the time given", () => {
       const run = applyProgress(fresh(), { kind: "action", text: "Reading SKILL.md" }, AT, 5);
-      expect(run.steps[0]).toEqual({ at: AT.toISOString(), kind: "action", text: "Reading SKILL.md" });
+      expect(run.steps[0]).toEqual({
+         at: AT.toISOString(),
+         kind: "action",
+         text: "Reading SKILL.md",
+      });
    });
 
    it("does not mutate its input", () => {
