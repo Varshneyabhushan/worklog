@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { age, chip, longDay, shortDate } from "../src/shared/format";
+import { age, chip, elapsed, longDay, shortDate } from "../src/shared/format";
 import type { Task } from "../src/shared/types";
 
 const task = (sourceKey: string | null) => ({ sourceKey }) as Task;
@@ -23,5 +23,23 @@ describe("format", () => {
       expect(chip(task("gh:owner/worklog#31"))).toBe("worklog#31");
       expect(chip(task("pipeline:1545"))).toBeNull();
       expect(chip(task(null))).toBeNull();
+   });
+});
+
+describe("elapsed", () => {
+   const since = "2026-11-10T13:32:00Z";
+   const at = (seconds: number) => new Date(Date.parse(since) + seconds * 1000);
+
+   it.each([
+      [0, "0s"],
+      [42, "42s"],
+      [192, "3m 12s"],
+      [3840, "1h 4m"],
+   ])("%is → %s", (seconds, expected) => {
+      expect(elapsed(since, at(seconds))).toBe(expected);
+   });
+
+   it("never goes negative", () => {
+      expect(elapsed(since, at(-5))).toBe("0s");
    });
 });

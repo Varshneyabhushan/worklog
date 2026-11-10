@@ -19,6 +19,7 @@ import { api, type TaskPatch } from "../api";
 import { timeline } from "../history";
 import { href } from "../router";
 import { useTaskMoves } from "../useTaskMoves";
+import { LiveConsole } from "./LiveConsole";
 
 const ACTIONS: Record<TaskStatus, { to: TaskStatus; label: string }[]> = {
    backlog: [
@@ -158,6 +159,7 @@ export function TaskPage({ id }: { id: string }) {
                      </li>
                   ))}
                </ol>
+               <LiveConsole task={task} />
                <AddUpdate
                   onAdd={(body, kind) =>
                      act(

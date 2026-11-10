@@ -1017,6 +1017,127 @@ dialog::backdrop {
    box-shadow: inset 3px 0 var(--accent);
 }
 
+.live-console {
+   --agent: var(--review);
+   display: grid;
+   gap: 8px;
+   margin: 0 0 12px;
+   padding: 8px 10px;
+   border: 1px dashed color-mix(in srgb, var(--agent) 55%, var(--rule));
+   border-radius: 8px;
+   background: color-mix(in srgb, var(--paper) 60%, black);
+}
+
+.live-head {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 8px;
+   align-items: center;
+   font-size: var(--fs-ui);
+}
+
+.live-dot {
+   width: 7px;
+   height: 7px;
+   border-radius: 50%;
+   background: var(--agent);
+   animation: pulse 1.6s ease-in-out infinite;
+}
+
+.live-count {
+   margin-left: auto;
+   font-size: var(--fs-meta);
+   color: var(--ink-faint);
+   font-variant-numeric: tabular-nums;
+}
+
+.live-plan,
+.live-log {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: 2px;
+}
+
+.live-plan {
+   font-size: var(--fs-ui);
+}
+
+.live-plan .completed {
+   color: var(--ink-faint);
+   text-decoration: line-through;
+}
+
+.live-plan .in_progress {
+   color: var(--ink);
+   font-weight: 600;
+}
+
+.live-plan .pending {
+   color: var(--ink-soft);
+}
+
+.live-log {
+   gap: 3px;
+   padding-top: 8px;
+   border-top: 1px solid var(--rule);
+   font:
+      12px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+}
+
+.live-log li {
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   color: var(--ink-soft);
+}
+
+.live-log li::before {
+   content: "› ";
+   color: var(--agent);
+}
+
+.live-log .remark {
+   font-style: italic;
+}
+
+.live-log li:nth-last-child(5) {
+   opacity: 0.3;
+}
+
+.live-log li:nth-last-child(4) {
+   opacity: 0.45;
+}
+
+.live-log li:nth-last-child(3) {
+   opacity: 0.6;
+}
+
+.live-log li:nth-last-child(2) {
+   opacity: 0.8;
+}
+
+.live-log li:last-child {
+   color: var(--ink);
+}
+
+.live-log li:last-child::after {
+   content: "▍";
+   margin-left: 2px;
+   color: var(--agent);
+   animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+   50% {
+      opacity: 0;
+   }
+}
+
 .assignee {
    display: flex;
    flex-wrap: wrap;

@@ -48,6 +48,13 @@ export function age(since: string, now: Date): string {
    return `${Math.floor(elapsed / DAY)}d`;
 }
 
+export function elapsed(since: string, now: Date): string {
+   const seconds = Math.max(0, Math.floor((now.getTime() - new Date(since).getTime()) / 1000));
+   if (seconds < 60) return `${seconds}s`;
+   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+}
+
 /** The short ticket or PR reference a task is known by: "FDE-447", "worklog#31". */
 export function chip(task: Task): string | null {
    if (task.sourceKey === null) return null;
