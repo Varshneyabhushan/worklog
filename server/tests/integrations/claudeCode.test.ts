@@ -1,7 +1,8 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { AgentProgress } from "../../src/entities/run";
 import ClaudeCode, { AgentRunFailedError } from "../../src/integrations/ClaudeCode";
 
 /** A stand-in for the CLI: a node script that sees the same arguments, stdin and folder. */
@@ -24,6 +25,17 @@ const engine = (fake: { bin: string; runsDir: string }, timeoutMs = 10_000) =>
       maxBudgetUsd: 5,
    });
 
+const BASH_LINE = JSON.stringify({
+   type: "assistant",
+   parent_tool_use_id: null,
+   message: {
+      content: [
+         { type: "tool_use", id: "b", name: "Bash", input: { description: "Query GCP logs" } },
+      ],
+   },
+});
+const RESULT_LINE = JSON.stringify({ type: "result", subtype: "success", result: "Done." });
+
 const REQUEST = {
    agent: "fde-investigator",
    taskId: "W-7",
@@ -45,11 +57,13 @@ describe("Claude Code engine", () => {
       const seen = JSON.parse(reply.answer) as { stdin: string; argv: string[]; cwd: string };
       expect(seen.stdin).toBe("Look into W-7.");
       expect(seen.cwd).toBe(path.join(fake.runsDir, "W-7"));
-      expect(seen.argv.slice(0, 4)).toEqual([
+      expect(seen.argv.slice(0, 6)).toEqual([
          "-p",
          "--agent",
          "fde-investigator",
          "--output-format",
+         "stream-json",
+         "--verbose",
       ]);
       expect(seen.argv).toContain("mcp__worklog");
       expect(seen.argv).not.toContain("--resume");
@@ -63,21 +77,18 @@ describe("Claude Code engine", () => {
          costUsd: 0.12,
          refusedTools: ["Bash"],
       });
-      expect(fs.readdirSync(path.join(fake.runsDir, "W-7")).some((f) => f.endsWith(".json"))).toBe(
-         true,
-      );
    });
 
    it("continues the agent's earlier session when given one", async () => {
       const fake = fakeClaude(`
-         console.log(JSON.stringify({ subtype: "success", result: process.argv.slice(2).join(" ") }));`);
+         console.log(JSON.stringify({ type: "result", subtype: "success", result: process.argv.slice(2).join(" ") }));`);
       const reply = await engine(fake).run({ ...REQUEST, resume: "s-1" });
       expect(reply.answer).toMatch(/--agent fde-investigator .*--resume s-1$/);
    });
 
    it("reports a turn the engine marks as failed", async () => {
       const fake = fakeClaude(
-         `console.log(JSON.stringify({ subtype: "error_max_budget_usd", is_error: true, session_id: "s-2" }));`,
+         `console.log(JSON.stringify({ type: "result", subtype: "error_max_budget_usd", is_error: true, session_id: "s-2" }));`,
       );
       expect(await engine(fake).run(REQUEST)).toMatchObject({
          error: "error_max_budget_usd",
@@ -95,6 +106,73 @@ describe("Claude Code engine", () => {
    it("stops a run that outlasts the time limit", async () => {
       const fake = fakeClaude(`setTimeout(() => {}, 60_000);`);
       await expect(engine(fake, 300).run(REQUEST)).rejects.toThrow("no answer within 0 minutes");
+   });
+
+   it("turns on the plan tools", async () => {
+      const fake = fakeClaude(`
+         console.log(JSON.stringify({ type: "result", subtype: "success",
+            result: String(process.env.CLAUDE_CODE_ENABLE_TODO_TOOLS) }));`);
+      expect((await engine(fake).run(REQUEST)).answer).toBe("1");
+   });
+
+   it("reports progress as it streams", async () => {
+      const fake = fakeClaude(`
+         console.log(${JSON.stringify(BASH_LINE)});
+         setTimeout(() => console.log(${JSON.stringify(RESULT_LINE)}), 300);`);
+      const progress: AgentProgress[] = [];
+      let resolved = false;
+      const running = engine(fake)
+         .run({ ...REQUEST, onProgress: (p) => progress.push(p) })
+         .then(() => (resolved = true));
+      await vi.waitFor(() =>
+         expect(progress).toEqual([{ kind: "action", text: "Query GCP logs" }]),
+      );
+      expect(resolved).toBe(false);
+      await running;
+   });
+
+   it("parses a line split across writes", async () => {
+      const half = RESULT_LINE.length / 2;
+      const fake = fakeClaude(`
+         process.stdout.write(${JSON.stringify(RESULT_LINE.slice(0, half))});
+         setTimeout(() => process.stdout.write(${JSON.stringify(RESULT_LINE.slice(half) + "\n")}), 50);`);
+      expect((await engine(fake).run(REQUEST)).answer).toBe("Done.");
+   });
+
+   it("survives a progress callback that throws", async () => {
+      const fake = fakeClaude(
+         `console.log(${JSON.stringify(BASH_LINE)}); console.log(${JSON.stringify(RESULT_LINE)});`,
+      );
+      const reply = await engine(fake).run({
+         ...REQUEST,
+         onProgress: () => {
+            throw new Error("x");
+         },
+      });
+      expect(reply.answer).toBe("Done.");
+   });
+
+   it("keeps the raw stream as the run's log", async () => {
+      const fake = fakeClaude(
+         `console.log(${JSON.stringify(BASH_LINE)}); console.log(${JSON.stringify(RESULT_LINE)});`,
+      );
+      await engine(fake).run(REQUEST);
+      const logs = fs
+         .readdirSync(path.join(fake.runsDir, "W-7"))
+         .filter((f) => f.endsWith(".jsonl"));
+      expect(logs).toHaveLength(1);
+      expect(fs.readFileSync(path.join(fake.runsDir, "W-7", logs[0]), "utf-8")).toBe(
+         `${BASH_LINE}\n${RESULT_LINE}\n`,
+      );
+   });
+
+   it("fails when the stream has no result line", async () => {
+      const fake = fakeClaude(
+         `console.log(${JSON.stringify(BASH_LINE)}); console.error("boom"); process.exit(1);`,
+      );
+      await expect(engine(fake).run(REQUEST)).rejects.toThrow(
+         new AgentRunFailedError("claude exited with code 1: boom"),
+      );
    });
 
    it("fails when the CLI is missing", async () => {

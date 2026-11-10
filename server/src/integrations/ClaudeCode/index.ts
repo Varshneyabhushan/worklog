@@ -1,7 +1,9 @@
 import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
+import type { AgentProgress } from "../../entities/run";
 import { AgentRunFailedError } from "./errors";
+import { ClaudeStream, type ClaudeResult } from "./stream";
 
 export * from "./errors";
 
@@ -11,6 +13,7 @@ export interface AgentRunRequest {
    prompt: string;
    /** The session to continue, when the agent has worked on the task before. */
    resume: string | null;
+   onProgress?: (progress: AgentProgress) => void;
 }
 
 export interface AgentReply {
@@ -40,20 +43,10 @@ export interface ClaudeCodeSettings {
 const READ_SERVER = "worklog-read";
 const KILL_GRACE_MS = 10_000;
 
-interface ClaudeJson {
-   result?: string;
-   subtype?: string;
-   is_error?: boolean;
-   session_id?: string;
-   duration_ms?: number;
-   total_cost_usd?: number;
-   permission_denials?: { tool_name: string }[];
-}
-
 export default class ClaudeCode implements AgentEngine {
    constructor(private readonly settings: ClaudeCodeSettings) {}
 
-   run({ agent, taskId, prompt, resume }: AgentRunRequest): Promise<AgentReply> {
+   run({ agent, taskId, prompt, resume, onProgress }: AgentRunRequest): Promise<AgentReply> {
       const { bin, runsDir, timeoutMs } = this.settings;
       const workDir = path.join(runsDir, taskId);
       fs.mkdirSync(workDir, { recursive: true });
@@ -62,16 +55,30 @@ export default class ClaudeCode implements AgentEngine {
       // the flags below take several values each, so the prompt goes on stdin, not after them
       const child = spawn(bin, this.args(agent, resume), {
          cwd: workDir,
-         env: { ...process.env, PATH: this.path() },
+         env: { ...process.env, PATH: this.path(), CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" },
          stdio: ["pipe", "pipe", "pipe"],
       });
       // a child that dies early breaks the pipe; the close handler reports why
       child.stdin.on("error", () => {});
       child.stdin.end(prompt);
 
+      const stream = new ClaudeStream((progress) => {
+         try {
+            onProgress?.(progress);
+         } catch {
+            // the console is a nicety; a failure in it must not cost the run
+         }
+      });
       let stdout = "";
+      let pending = "";
       let stderr = "";
-      child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
+      child.stdout.on("data", (chunk: Buffer) => {
+         const text = chunk.toString();
+         stdout += text;
+         const lines = (pending + text).split("\n");
+         pending = lines.pop() ?? "";
+         lines.forEach((line) => stream.line(line));
+      });
       child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
 
       let timedOut = false;
@@ -88,19 +95,17 @@ export default class ClaudeCode implements AgentEngine {
          });
          child.on("close", (code) => {
             clearTimeout(timer);
-            fs.writeFileSync(path.join(workDir, `${stamp}.json`), stdout);
+            if (pending !== "") stream.line(pending);
+            fs.writeFileSync(path.join(workDir, `${stamp}.jsonl`), stdout);
             if (stderr !== "") fs.writeFileSync(path.join(workDir, `${stamp}.err`), stderr);
 
             if (timedOut) {
                const minutes = Math.round(timeoutMs / 60_000);
                return reject(new AgentRunFailedError(`no answer within ${minutes} minutes`));
             }
-            try {
-               resolve(toReply(JSON.parse(stdout) as ClaudeJson));
-            } catch {
-               const detail = stderr.trim().split("\n").slice(-5).join("\n");
-               reject(new AgentRunFailedError(`claude exited with code ${code}: ${detail}`));
-            }
+            if (stream.result) return resolve(toReply(stream.result));
+            const detail = stderr.trim().split("\n").slice(-5).join("\n");
+            reject(new AgentRunFailedError(`claude exited with code ${code}: ${detail}`));
          });
       });
    }
@@ -118,7 +123,8 @@ export default class ClaudeCode implements AgentEngine {
          "--agent",
          agent,
          "--output-format",
-         "json",
+         "stream-json",
+         "--verbose",
          "--max-budget-usd",
          String(this.settings.maxBudgetUsd),
          "--mcp-config",
@@ -139,7 +145,7 @@ export default class ClaudeCode implements AgentEngine {
    }
 }
 
-function toReply(json: ClaudeJson): AgentReply {
+function toReply(json: ClaudeResult): AgentReply {
    const answer = json.result ?? "";
    const failed = json.is_error === true || json.subtype !== "success";
    return {
