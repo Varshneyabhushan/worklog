@@ -18,6 +18,7 @@ import { agentSummary, completeMention, mentionAt, mentionMatches, mentionRef } 
 import { api, type TaskPatch } from "../api";
 import { timeline } from "../history";
 import { href } from "../router";
+import { useRunGuard } from "../useRunGuard";
 import { useTaskMoves } from "../useTaskMoves";
 import { LiveConsole } from "./LiveConsole";
 
@@ -52,6 +53,7 @@ export function TaskPage({ id }: { id: string }) {
    const today = useQuery({ queryKey: ["today"], queryFn: api.today });
    const act = useAction();
    const { perform, reply, dialog } = useTaskMoves();
+   const { guard, dialog: runDialog } = useRunGuard();
 
    if (detail.isPending) return <p className="muted">Loading {id}…</p>;
    if (detail.isError) return <p className="muted">{detail.error.message}</p>;
@@ -162,7 +164,9 @@ export function TaskPage({ id }: { id: string }) {
                <LiveConsole task={task} />
                <AddUpdate
                   onAdd={(body, kind) =>
-                     act(
+                     guard(
+                        task,
+                        null,
                         () => api.addUpdate(task.id, body, kind),
                         kind === "update" ? "Update posted" : "Comment posted",
                      )
@@ -172,7 +176,15 @@ export function TaskPage({ id }: { id: string }) {
          </div>
 
          <aside className="task-fields">
-            <Fields task={task} onSave={save} />
+            <Fields
+               task={task}
+               onSave={save}
+               onAssign={(assignee) =>
+                  void guard(task, isSelf(assignee) ? "you" : assignee.name, () =>
+                     api.editTask(task.id, { assignee }),
+                  )
+               }
+            />
             {task.links.length > 0 && (
                <section>
                   <h2>Links</h2>
@@ -191,6 +203,7 @@ export function TaskPage({ id }: { id: string }) {
             {task.importedFrom && <p className="muted small">Imported from {task.importedFrom}</p>}
          </aside>
          {dialog}
+         {runDialog}
       </article>
    );
 }
@@ -417,7 +430,15 @@ function AddUpdate({ onAdd }: { onAdd: (body: string, kind: Update["kind"]) => P
    );
 }
 
-function Fields({ task, onSave }: { task: Task; onSave: (patch: TaskPatch) => void }) {
+function Fields({
+   task,
+   onSave,
+   onAssign,
+}: {
+   task: Task;
+   onSave: (patch: TaskPatch) => void;
+   onAssign: (assignee: Actor) => void;
+}) {
    const text = (value: string) => (value.trim() === "" ? null : value.trim());
    return (
       <section className="fields">
@@ -460,7 +481,7 @@ function Fields({ task, onSave }: { task: Task; onSave: (patch: TaskPatch) => vo
             />
          </Field>
          <Field label="Assignee">
-            <AssigneePicker assignee={task.assignee} onPick={(assignee) => onSave({ assignee })} />
+            <AssigneePicker assignee={task.assignee} onPick={onAssign} />
          </Field>
          <Field label="Created">
             <span>{shortDate(task.createdAt)}</span>

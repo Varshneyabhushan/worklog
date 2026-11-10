@@ -60,6 +60,10 @@ export function describeEvent(event: TaskEvent): string | null {
       case "run_finished":
          if (data.outcome === "answered") return "answered";
          if (data.outcome === "interrupted") return "stopped: the service stopped mid-run";
+         if (data.outcome === "cancelled") {
+            const by = data.cancelledBy as Actor | null | undefined;
+            return by ? `stopped: cancelled by ${actorLabel(by)}` : "stopped: cancelled";
+         }
          return "stopped: the run failed";
       default:
          return null;

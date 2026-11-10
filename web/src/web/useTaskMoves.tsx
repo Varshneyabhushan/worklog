@@ -4,11 +4,13 @@ import { useAction } from "./actions";
 import { api } from "./api";
 import { planMove } from "./moves";
 import { PromptDialog, type PromptRequest } from "./PromptDialog";
+import { useRunGuard } from "./useRunGuard";
 
 /** Moves a task or replies to its agent, asking for the comment or reason the service needs. */
 export function useTaskMoves() {
    const act = useAction();
    const [request, setRequest] = useState<PromptRequest | null>(null);
+   const { guard, dialog: runDialog } = useRunGuard();
 
    const perform = (task: Task, to: TaskStatus) => {
       const move = planMove(task.status, to);
@@ -45,9 +47,19 @@ export function useTaskMoves() {
          confirm: "Reply",
          required: true,
          onSubmit: (comment) =>
-            void act(() => api.review(task.id, "reply", comment), `Sent to ${agent.name}`),
+            void guard(
+               task,
+               null,
+               () => api.review(task.id, "reply", comment),
+               `Sent to ${agent.name}`,
+            ),
       });
 
-   const dialog = <PromptDialog request={request} onClose={() => setRequest(null)} />;
+   const dialog = (
+      <>
+         <PromptDialog request={request} onClose={() => setRequest(null)} />
+         {runDialog}
+      </>
+   );
    return { perform, reply, dialog };
 }

@@ -1051,6 +1051,14 @@ dialog::backdrop {
    font-variant-numeric: tabular-nums;
 }
 
+.live-cancel {
+   margin-left: auto;
+}
+
+.live-count + .live-cancel {
+   margin-left: 0;
+}
+
 .live-plan,
 .live-log {
    list-style: none;

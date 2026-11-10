@@ -26,6 +26,10 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
    );
 }
 
+export function useNotice() {
+   return useContext(NoticeContext);
+}
+
 /** Runs a change against the service, reports a refusal, and refreshes every view. */
 export function useAction() {
    const show = useContext(NoticeContext);

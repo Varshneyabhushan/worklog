@@ -24,6 +24,14 @@ describe("history", () => {
       expect(describeEvent(event(data))).toBe("assignee: you to fde-investigator");
    });
 
+   it("says who cancelled a run", () => {
+      const run = (cancelledBy: unknown) =>
+         describeEvent(event({ kind: "run_finished", outcome: "cancelled", cancelledBy }));
+      expect(run({ type: "user", name: "self" })).toBe("stopped: cancelled by you");
+      expect(run({ type: "claude", name: "planner" })).toBe("stopped: cancelled by planner");
+      expect(run(null)).toBe("stopped: cancelled");
+   });
+
    it("describes an agent's run", () => {
       expect(describeEvent(event({ kind: "run_started" }))).toBe("started working on it");
       expect(describeEvent(event({ kind: "run_finished", outcome: "answered" }))).toBe("answered");
