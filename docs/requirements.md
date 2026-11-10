@@ -133,6 +133,15 @@ combinable with tags, status, assignee and a date range.
 - While a run works, the task page shows a **live console** above the comment box: the agent's
   plan when it keeps one, its last few actions and remarks (`WORKLOG_RUN_STEPS`, default 5), and
   how long it has been working. It disappears when the run settles; none of it is stored.
+- **Cancelling:** the live console's Cancel button stops the agent at once. The run closes with
+  its comment "Run cancelled", plus the number of tool calls when known, and the task comes back
+  to you with its status unchanged, not sent to review. Over MCP the same is `cancel_run`, on the
+  main server only.
+- **While a run is going, the assignee cannot change.** Reassigning, a reply from review, or a
+  mention of another agent is refused (`TASK_RUN_GOING`) until the run is cancelled. The board
+  asks first: "*agent* is still running. Do you want to cancel it and reassign this to
+  *target*?", and on yes cancels the run, then makes the change. An answer that was already in
+  hand when the cancel came stands.
 - The session can be reopened with `claude --resume <session>`; anything posted from there is
   yours.
 

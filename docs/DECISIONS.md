@@ -277,6 +277,23 @@ timeline or break the replay invariant, and a `run` change refetches only the co
 under `~/.claude/tasks/`, which is undocumented (a resumed agent is asked to call `TaskList`
 instead); showing a subagent's own steps, which would fill the five lines.
 
+## D20 — Reassigning a working task asks to cancel it first
+
+**Choice:** while a run is going, the task's assignee cannot change; the service refuses with
+`TASK_RUN_GOING`. Cancelling is its own action (`cancelRun`, REST and the main MCP server), which
+stops the CLI and returns once the run is closed as `cancelled`, handing the task back to the user.
+The board catches the refusal, asks, and on yes cancels and then retries the change; an MCP caller
+does the same by hand.
+
+**Why:** a reassignment used to leave the first run going: its answer still landed, the next
+agent queued behind it, and the assignee and the live console disagreed. One rule in the task
+entity covers the board, MCP, mentions and replies alike, and no path can stop a run without
+saying so.
+
+**Rejected:** cancelling silently on reassign, which over MCP would let a model kill a run in
+passing; queueing the next agent behind the running one; a combined cancel-and-reassign endpoint,
+which would duplicate every way a task changes hands.
+
 ---
 
 ## Open decisions / TODO
