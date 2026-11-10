@@ -1,5 +1,5 @@
 import { actorKey } from "../shared/actors";
-import type { Agent, Task } from "../shared/types";
+import type { Agent, PlanItem, Task } from "../shared/types";
 
 /** The description up to its examples, which Claude Code agent files often append. */
 export function agentSummary(description: string): string {
@@ -65,4 +65,10 @@ export function completeMention(
       text: text.slice(0, draft.start) + inserted + text.slice(caret).replace(/^ /, ""),
       caret: draft.start + inserted.length,
    };
+}
+
+export function planProgress(plan: PlanItem[]): string | null {
+   if (plan.length === 0) return null;
+   const done = plan.filter((item) => item.status === "completed").length;
+   return `plan ${done} of ${plan.length}`;
 }

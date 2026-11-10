@@ -128,3 +128,24 @@ export interface SearchHit {
    snippet: string;
    taskId: string | null;
 }
+
+export type PlanStatus = "pending" | "in_progress" | "completed";
+
+export interface PlanItem {
+   subject: string;
+   activeForm: string | null;
+   status: PlanStatus;
+}
+
+export interface LiveStep {
+   at: string;
+   kind: "action" | "remark";
+   text: string;
+}
+
+export interface LiveRun {
+   agent: Actor;
+   startedAt: string;
+   plan: PlanItem[];
+   steps: LiveStep[];
+}

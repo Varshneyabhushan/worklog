@@ -2,6 +2,7 @@ import type {
    Agent,
    Day,
    DayView,
+   LiveRun,
    SearchHit,
    Task,
    TaskDetail,
@@ -45,6 +46,7 @@ export const api = {
    tasks: (statuses?: TaskStatus[]) =>
       call<Task[]>("GET", `/api/tasks${statuses ? `?statuses=${statuses.join(",")}` : ""}`),
    task: (id: string) => call<TaskDetail>("GET", `/api/tasks/${id}`),
+   liveRun: (id: string) => call<LiveRun | null>("GET", `/api/tasks/${id}/run`),
    editTask: (id: string, patch: TaskPatch) => call<Task>("PATCH", `/api/tasks/${id}`, patch),
    move: (id: string, status: TaskStatus) =>
       call<Task>("POST", `/api/tasks/${id}/move`, { status }),

@@ -6,6 +6,7 @@ import {
    mentionAt,
    mentionMatches,
    mentionRef,
+   planProgress,
 } from "../src/web/agents";
 import type { Agent, Task } from "../src/shared/types";
 
@@ -62,5 +63,23 @@ describe("agents", () => {
          text: "Ask @fde-investigator look",
          caret: 22,
       });
+   });
+});
+
+describe("plan progress", () => {
+   const item = (status: "pending" | "in_progress" | "completed") => ({
+      subject: "Read FDE-450",
+      activeForm: null,
+      status,
+   });
+
+   it("is nothing without a plan", () => {
+      expect(planProgress([])).toBeNull();
+   });
+
+   it("counts the completed items of all", () => {
+      expect(
+         planProgress([item("completed"), item("completed"), item("in_progress"), item("pending")]),
+      ).toBe("plan 2 of 4");
    });
 });
