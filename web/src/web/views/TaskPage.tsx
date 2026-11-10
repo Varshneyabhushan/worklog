@@ -307,6 +307,11 @@ function AddUpdate({ onAdd }: { onAdd: (body: string, kind: Update["kind"]) => P
       setKind("comment");
    };
    const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+         event.preventDefault();
+         if (body.trim() !== "") event.currentTarget.form?.requestSubmit();
+         return;
+      }
       if (!open || !draft) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
          const step = event.key === "ArrowDown" ? 1 : -1;
