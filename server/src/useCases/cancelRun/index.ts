@@ -4,7 +4,7 @@ import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";
 import type { UseCaseContext } from "../shared/context";
 import { parseInput } from "../shared/parseInput";
-import { cancelledText, closeRun } from "../shared/runs";
+import { closeRun } from "../shared/runs";
 import { InvalidCancelRunInputError } from "./errors";
 import { CancelRunSchema } from "./schema";
 
@@ -29,7 +29,7 @@ export default class CancelRunUseCase {
       }
       // a run this process never started: nothing to stop, only the record to close
       const services = { tasks: this.tasks, updates: this.updates, ctx: this.ctx };
-      return closeRun(services, id, cancelledText(null), {
+      return closeRun(services, id, null, {
          outcome: "cancelled",
          sessionId: null,
          durationMs: null,

@@ -32,9 +32,10 @@ export interface RunFinish {
    durationMs: number | null;
    costUsd: number | null;
    refusedTools: string[];
-   /** The comment that carries the agent's answer or the failure. */
+   /** The comment that carries the agent's answer or the failure; a cancelled run posts none. */
    updateId: number | null;
    cancelledBy?: Actor | null;
+   toolCalls?: number | null;
 }
 
 export type RunEventData =

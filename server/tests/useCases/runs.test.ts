@@ -4,7 +4,6 @@ import { AgentRunFailedError } from "../../src/integrations/ClaudeCode";
 import type { AgentProgress } from "../../src/entities/run";
 import { TaskRunConflictError, TaskRunGoingError } from "../../src/entities/task";
 import type { AgentRunRequest } from "../../src/integrations/ClaudeCode";
-import { cancelledText } from "../../src/useCases/shared/runs";
 import { TaskNotFoundError } from "../../src/services/task/errors";
 import {
    InvalidDecideReviewInputError,
@@ -425,9 +424,14 @@ describe("agent runs", () => {
          const task = await useCases.cancelRun.execute({ id });
          await running;
          const { updates } = await useCases.getTask.execute({ id });
-         expect(updates.at(-1)?.body.startsWith("Run cancelled after 2 tool calls.")).toBe(true);
+         expect(updates.filter((update) => update.by.type === "claude")).toHaveLength(0);
          expect(task).toMatchObject({ status: "picked", assignee: SELF });
-         expect(lastFinish(task)).toMatchObject({ outcome: "cancelled", cancelledBy: SELF });
+         expect(lastFinish(task)).toMatchObject({
+            outcome: "cancelled",
+            cancelledBy: SELF,
+            toolCalls: 2,
+            updateId: null,
+         });
       });
 
       it("reassigns straight after cancelling", async () => {
@@ -439,12 +443,11 @@ describe("agent runs", () => {
          });
       });
 
-      it("says only that it was cancelled when nothing ran", async () => {
+      it("records no tool calls when nothing ran", async () => {
          const { useCases, running, id } = await working();
-         await useCases.cancelRun.execute({ id });
+         const task = await useCases.cancelRun.execute({ id });
          await running;
-         const { updates } = await useCases.getTask.execute({ id });
-         expect(updates.at(-1)?.body.startsWith("Run cancelled.")).toBe(true);
+         expect(lastFinish(task)).toMatchObject({ toolCalls: null });
       });
 
       it("lets an answer that came first stand", async () => {
@@ -494,14 +497,6 @@ describe("agent runs", () => {
       it("refuses to cancel a task with no run", async () => {
          const { useCases, id } = await assigned();
          await expect(useCases.cancelRun.execute({ id })).rejects.toThrow(TaskRunConflictError);
-      });
-
-      it.each([
-         [null, "Run cancelled."],
-         [1, "Run cancelled after 1 tool call."],
-         [7, "Run cancelled after 7 tool calls."],
-      ])("words %s tool calls as %s", (calls, text) => {
-         expect(cancelledText(calls)).toBe(text);
       });
    });
 });

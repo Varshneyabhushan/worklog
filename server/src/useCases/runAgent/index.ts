@@ -10,7 +10,7 @@ import type { TaskService } from "../../services/task";
 import type { UpdateService } from "../../services/update";
 import type { UseCaseContext } from "../shared/context";
 import { parseInput } from "../shared/parseInput";
-import { cancelledText, closeRun } from "../shared/runs";
+import { closeRun } from "../shared/runs";
 import { InvalidRunAgentInputError, TaskNotRunnableError } from "./errors";
 import { replyPrompt, runPrompt } from "./prompt";
 import { RunAgentSchema } from "./schema";
@@ -86,13 +86,14 @@ export default class RunAgentUseCase {
 
       const services = { tasks: this.tasks, updates: this.updates, ctx: this.ctx };
       if (cancelled) {
-         return closeRun(services, id, cancelledText(cancelled.toolCalls), {
+         return closeRun(services, id, null, {
             sessionId: cancelled.sessionId,
             durationMs: cancelled.durationMs,
             costUsd: null,
             refusedTools: [],
             outcome: "cancelled",
             cancelledBy: this.live.cancelledBy(id),
+            toolCalls: cancelled.toolCalls,
          });
       }
 

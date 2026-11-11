@@ -32,6 +32,14 @@ describe("history", () => {
       expect(run(null)).toBe("stopped: cancelled");
    });
 
+   it("says how far a cancelled run got", () => {
+      const run = (toolCalls: unknown) =>
+         describeEvent(event({ kind: "run_finished", outcome: "cancelled", toolCalls }));
+      expect(run(1)).toBe("stopped: cancelled after 1 tool call");
+      expect(run(7)).toBe("stopped: cancelled after 7 tool calls");
+      expect(run(null)).toBe("stopped: cancelled");
+   });
+
    it("describes an agent's run", () => {
       expect(describeEvent(event({ kind: "run_started" }))).toBe("started working on it");
       expect(describeEvent(event({ kind: "run_finished", outcome: "answered" }))).toBe("answered");
