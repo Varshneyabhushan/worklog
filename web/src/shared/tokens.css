@@ -216,6 +216,7 @@ textarea {
    display: flex;
    flex-wrap: wrap;
    gap: 6px;
+   min-width: 0;
 }
 
 .pill {
@@ -225,6 +226,9 @@ textarea {
    background: color-mix(in srgb, var(--ink) 6%, var(--surface));
    color: var(--ink-soft);
    white-space: nowrap;
+   max-width: 100%;
+   overflow: hidden;
+   text-overflow: ellipsis;
 }
 
 .pill.high,
