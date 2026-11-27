@@ -5,43 +5,56 @@ import { href } from "../router";
 import { asTree } from "../taskTree";
 import { useTaskMoves } from "../useTaskMoves";
 
-const COLUMNS: { status: TaskStatus; label: string; empty: string }[] = [
-   { status: "backlog", label: "Backlog", empty: "Nothing set aside." },
-   { status: "picked", label: "Picked", empty: "Drag a backlog task here to plan it." },
-   { status: "in_review", label: "In review", empty: "Nothing waiting for your review." },
-   { status: "done", label: "Done today", empty: "Nothing finished yet today." },
+type Lane = TaskStatus | "waiting";
+
+const COLUMNS: { lane: Lane; label: string; empty: string }[] = [
+   { lane: "backlog", label: "Backlog", empty: "Nothing set aside." },
+   { lane: "picked", label: "Picked", empty: "Drag a backlog task here to plan it." },
+   { lane: "waiting", label: "Waiting", empty: "Nothing blocked." },
+   { lane: "in_review", label: "In review", empty: "Nothing waiting for your review." },
+   { lane: "done", label: "Done today", empty: "Nothing finished yet today." },
 ];
 
+const laneOf = (task: Task): Lane =>
+   task.status === "picked" && task.isWaiting ? "waiting" : task.status;
+
 export function Board({ tasks, done, today }: { tasks: Task[]; done: Task[]; today: string }) {
-   const { perform, dialog } = useTaskMoves();
+   const { perform, wait, resume, dialog } = useTaskMoves();
    const [dragging, setDragging] = useState<Task | null>(null);
-   const [over, setOver] = useState<TaskStatus | null>(null);
+   const [over, setOver] = useState<Lane | null>(null);
 
    const now = new Date();
-   const byStatus = (status: TaskStatus): Task[] =>
-      status === "done" ? done : tasks.filter((task) => task.status === status);
+   const inLane = (lane: Lane): Task[] =>
+      lane === "done" ? done : tasks.filter((task) => laneOf(task) === lane);
 
-   const drop = (status: TaskStatus) => (event: DragEvent) => {
+   const moveTo = (task: Task, lane: Lane) => {
+      if (lane === laneOf(task)) return;
+      if (lane === "waiting") wait(task);
+      else if (lane === "picked" && task.isWaiting) resume(task);
+      else perform(task, lane);
+   };
+
+   const drop = (lane: Lane) => (event: DragEvent) => {
       event.preventDefault();
       setOver(null);
-      if (dragging) perform(dragging, status);
+      if (dragging) moveTo(dragging, lane);
       setDragging(null);
    };
 
    return (
       <div className="board">
          {COLUMNS.map((column) => {
-            const shown = byStatus(column.status);
+            const shown = inLane(column.lane);
             return (
                <section
-                  key={column.status}
-                  className={`column${over === column.status ? " over" : ""}`}
+                  key={column.lane}
+                  className={`column${over === column.lane ? " over" : ""}`}
                   onDragOver={(event) => {
                      event.preventDefault();
-                     setOver(column.status);
+                     setOver(column.lane);
                   }}
                   onDragLeave={() => setOver(null)}
-                  onDrop={drop(column.status)}
+                  onDrop={drop(column.lane)}
                >
                   <h2>
                      {column.label} <span className="count">{shown.length}</span>

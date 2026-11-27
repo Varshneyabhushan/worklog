@@ -40,6 +40,30 @@ export function useTaskMoves() {
       }
    };
 
+   const wait = (task: Task) => {
+      if (task.status !== "backlog" && task.status !== "picked") {
+         void act(() => Promise.reject(new Error("Only a backlog or picked task can wait.")));
+         return;
+      }
+      setRequest({
+         title: `${task.id} is waiting`,
+         label: "What it is waiting on",
+         confirm: "Wait",
+         required: true,
+         onSubmit: (reason) =>
+            void act(async () => {
+               if (task.status === "backlog") await api.move(task.id, "picked");
+               await api.editTask(task.id, { blockedOn: reason });
+            }),
+      });
+   };
+
+   const resume = (task: Task) =>
+      void act(async () => {
+         if (task.status === "backlog") await api.move(task.id, "picked");
+         await api.editTask(task.id, { blockedOn: null });
+      });
+
    const reply = (task: Task, agent: Actor) =>
       setRequest({
          title: `Reply to ${agent.name} on ${task.id}`,
@@ -61,5 +85,5 @@ export function useTaskMoves() {
          {runDialog}
       </>
    );
-   return { perform, reply, dialog };
+   return { perform, wait, resume, reply, dialog };
 }

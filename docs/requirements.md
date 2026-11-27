@@ -258,8 +258,9 @@ Served by the service on `127.0.0.1`.
 - **Tasks:** Board and List on one page, with a toggle between them. Search, tag and assignee
   filter both. The status toggles show in List only. Old `#/board` and `#/list` links open
   Tasks in that view.
-  - **Board:** Backlog / Picked / In review / Done (today) columns, Waiting as a card badge,
-    drag between columns. Dragging out of In review is the UI-only review action.
+  - **Board:** Backlog / Picked / Waiting / In review / Done (today) columns; Waiting holds the
+    picked tasks with a wait reason, asked for on a drop there and cleared on a drop back to
+    Picked. Drag between columns. Dragging out of In review is the UI-only review action.
   - **List:** the same tasks in sort order, one compact row each.
 - **Task page:** title, editable description, fields, links, sub-tasks, updates timeline, add-update box
   with a chip per agent that starts the text with its mention, and agents suggested as you type `@`. A task an agent answered offers
