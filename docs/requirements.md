@@ -37,7 +37,7 @@ wording, which only the skill's conversation can establish.
 
 | Field | Notes |
 |---|---|
-| `id` | short and readable, `W-142` |
+| `id` | short and readable: the id given at creation (a ticket id such as `FDE-561`), else its Linear ticket's id when no task has it, else the next `W-` number (`W-142`). Fixed once created |
 | `title` | the task as you would say it |
 | `description` | **required**, markdown, editable. The brief: what the task is. Suggested shape Goal / Context / Done when, not enforced. Every edit is recorded as an event |
 | `status` | see 3.2 |

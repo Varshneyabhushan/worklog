@@ -8,6 +8,7 @@ import {
    TaskNotFoundError,
    TaskNotReopenableError,
    TaskParentNotFoundError,
+   TaskIdTakenError,
    TaskService,
    TaskSourceKeyTakenError,
    type NewTaskFields,
@@ -39,6 +40,26 @@ describe("TaskService", () => {
       const tasks = service();
       expect(tasks.create(fields(), "backlog", AT, SELF).id).toBe("W-1");
       expect(tasks.create(fields(), "picked", AT, SELF).id).toBe("W-2");
+   });
+
+   it("takes the id of its Linear ticket, or of the ticket given, and W- numbers the rest", () => {
+      const tasks = service();
+      expect(tasks.create(fields({ sourceKey: "linear:FDE-560" }), "picked", AT, SELF).id).toBe(
+         "FDE-560",
+      );
+      expect(tasks.create(fields(), "picked", AT, SELF, "FDE-561").id).toBe("FDE-561");
+      expect(tasks.create(fields({ sourceKey: "gh:acme/app#3" }), "picked", AT, SELF).id).toBe(
+         "W-1",
+      );
+   });
+
+   it("falls back to a W- id when its ticket's id is taken, and refuses a given id that is", () => {
+      const tasks = service();
+      tasks.create(fields(), "picked", AT, SELF, "FDE-560");
+      expect(tasks.create(fields({ sourceKey: "linear:FDE-560" }), "picked", AT, SELF).id).toBe(
+         "W-1",
+      );
+      expect(() => tasks.create(fields(), "picked", AT, SELF, "FDE-560")).toThrow(TaskIdTakenError);
    });
 
    it("dates a wait given at creation from its own event", () => {

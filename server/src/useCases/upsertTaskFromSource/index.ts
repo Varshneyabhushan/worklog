@@ -21,7 +21,7 @@ export default class UpsertTaskFromSourceUseCase {
    ) {}
 
    async execute(input: unknown): Promise<UpsertResult> {
-      const { sourceKey, status, by, title, links, ...fields } = parseInput(
+      const { id, sourceKey, status, by, title, links, ...fields } = parseInput(
          UpsertTaskFromSourceSchema,
          input,
          InvalidUpsertTaskFromSourceInputError,
@@ -46,6 +46,7 @@ export default class UpsertTaskFromSourceUseCase {
               status,
               now,
               by,
+              id ?? null,
            );
       this.ctx.changes.publish({ kind: "task", id: task.id });
       return { task, created: existing === null, closed: !task.isOpen };

@@ -8,17 +8,37 @@ import { AgentNotFoundError } from "../../src/integrations/AgentFolders";
 import { INVESTIGATOR, TASK, makeApp } from "../fakes/app";
 
 describe("task use cases", () => {
-   it("creates a task, normalising tags and taking the source key from a ticket link", async () => {
+   it("creates a task, normalising tags and taking its id and source key from a ticket link", async () => {
       const { useCases } = makeApp();
       const task = await useCases.createTask.execute({
          ...TASK,
          tags: ["Skill Evaluations", "skill_evaluations"],
          links: [{ kind: "ticket", url: "https://linear.app/acme/issue/ABC-447/some-title" }],
       });
-      expect(task.id).toBe("W-1");
+      expect(task.id).toBe("ABC-447");
       expect(task.tags).toEqual(["skill-evaluations"]);
       expect(task.sourceKey).toBe("linear:ABC-447");
       expect(task.status).toBe("backlog");
+   });
+
+   it("takes a given ticket id in any case, and refuses a W- id", async () => {
+      const { useCases } = makeApp();
+      expect((await useCases.createTask.execute({ ...TASK, id: "fde-561" })).id).toBe("FDE-561");
+      expect((await useCases.getTask.execute({ id: "fde-561" })).task.id).toBe("FDE-561");
+      await expect(useCases.createTask.execute({ ...TASK, id: "W-5" })).rejects.toThrow(
+         InvalidCreateTaskInputError,
+      );
+   });
+
+   it("upserts a new task under the id given", async () => {
+      const { useCases } = makeApp();
+      const { task } = await useCases.upsertTaskFromSource.execute({
+         sourceKey: "pipeline:42",
+         id: "FDE-9",
+         title: "Pipeline RED",
+         description: "The nightly run is failing.",
+      });
+      expect(task.id).toBe("FDE-9");
    });
 
    it("rejects malformed input with every issue in one message", async () => {

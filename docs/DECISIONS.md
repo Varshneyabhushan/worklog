@@ -306,6 +306,21 @@ prompts, and could only be reached by parsing text.
 **Rejected:** keeping the footer and hiding it in the page, which parses free text and still
 leaves it in what MCP readers get.
 
+## D22 — A task from a Linear ticket takes the ticket's id
+
+**Choice:** a new task takes the id it is given (`FDE-561`), else its Linear source key's ticket
+id when no task holds it, else the next `W-` number. A given id that is taken is refused with
+`TASK_ID_TAKEN`; a given `W-` id is refused, since that sequence is the worklog's own. Task ids are
+read case-insensitively. Ordering comes from the row's own `seq`, no longer from the id's digits.
+Existing tasks keep their ids.
+
+**Why:** one piece of work went by two ids, `W-1013` in the worklog and `FDE-560` in Linear.
+
+**Rejected:** renaming existing tasks, whose ids are frozen in past Summaries and day reports.
+
+**Consequence:** "comment on FDE-561" can now mean the worklog or Linear. The worklog skill asks
+which, and Linear's `save_comment` always asks for permission.
+
 ---
 
 ## Open decisions / TODO

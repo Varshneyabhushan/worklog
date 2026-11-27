@@ -1,9 +1,18 @@
 import { z } from "zod";
 import { ACTOR_TYPES, ROUTINE, SELF } from "../../entities/actor";
-import { LINK_KINDS, PRIORITIES, TASK_STATUSES, normalizeTag } from "../../entities/task";
+import {
+   LINK_KINDS,
+   PRIORITIES,
+   TASK_STATUSES,
+   isTicketId,
+   normalizeTag,
+} from "../../entities/task";
 import { isLocalDate } from "../../utils/dates";
 
-export const TaskIdSchema = z.string().trim().min(1);
+export const TaskIdSchema = z.string().trim().toUpperCase().min(1);
+export const NewTaskIdSchema = TaskIdSchema.refine(isTicketId, {
+   message: "a ticket id such as FDE-561; W- ids are given by the worklog",
+});
 export const StatusSchema = z.enum(TASK_STATUSES);
 export const PrioritySchema = z.enum(PRIORITIES);
 const AUTHORS = { self: SELF, routine: ROUTINE };

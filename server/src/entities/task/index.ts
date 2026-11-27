@@ -299,6 +299,18 @@ export function isTaskId(value: string): boolean {
    return TASK_ID.test(value);
 }
 
+const TICKET_ID = /^[A-Z][A-Z0-9]*-[1-9]\d*$/;
+
+/** An id a task may be given instead of the next `W-` number, which stays the worklog's own. */
+export function isTicketId(value: string): boolean {
+   return TICKET_ID.test(value) && !value.startsWith("W-");
+}
+
+export function ticketIdFromSourceKey(sourceKey: string | null): string | null {
+   const id = sourceKey?.startsWith("linear:") ? sourceKey.slice("linear:".length) : null;
+   return id !== null && isTicketId(id) ? id : null;
+}
+
 const LINEAR_ISSUE = /linear\.app\/[^/]+\/issue\/([A-Z][A-Z0-9]*-\d+)/;
 const GITHUB_PR = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/;
 

@@ -4,6 +4,7 @@ import {
    Task,
    TaskUndoError,
    formatTaskId,
+   ticketIdFromSourceKey,
    type NewTask,
    type RunFinish,
    type TaskField,
@@ -13,6 +14,7 @@ import {
 } from "../../entities/task";
 import { assertValidTask } from "../../entities/task/validation";
 import {
+   TaskIdTakenError,
    TaskNestingError,
    TaskNotFoundError,
    TaskNotReopenableError,
@@ -30,9 +32,20 @@ export type TaskChanges = Partial<Pick<TaskProps, TaskField>>;
 export class TaskService {
    constructor(private readonly repo: TaskRepository) {}
 
-   create(fields: NewTaskFields, status: TaskStatus, at: Date, by: Actor): Task {
-      const id = formatTaskId(this.repo.nextSequence());
-      let task = Task.create({ ...fields, id, blockedOn: null }, status, at, by);
+   create(
+      fields: NewTaskFields,
+      status: TaskStatus,
+      at: Date,
+      by: Actor,
+      id: string | null = null,
+   ): Task {
+      if (id !== null && this.repo.getById(id)) throw new TaskIdTakenError(id);
+      const fromTicket = ticketIdFromSourceKey(fields.sourceKey);
+      const taskId =
+         id ??
+         (fromTicket !== null && !this.repo.getById(fromTicket) ? fromTicket : null) ??
+         formatTaskId(this.repo.nextSequence());
+      let task = Task.create({ ...fields, id: taskId, blockedOn: null }, status, at, by);
       // set as a change, so the wait has an event to date it from
       if (fields.blockedOn !== null) task = task.change("blockedOn", fields.blockedOn, at, by);
       return this.write(task);

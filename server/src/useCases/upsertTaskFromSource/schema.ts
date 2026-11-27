@@ -1,8 +1,16 @@
 import { z } from "zod";
-import { LinksSchema, PrioritySchema, TagsSchema, authorSchema } from "../shared/schemas";
+import {
+   LinksSchema,
+   NewTaskIdSchema,
+   PrioritySchema,
+   TagsSchema,
+   authorSchema,
+} from "../shared/schemas";
 
 export const UpsertTaskFromSourceSchema = z.object({
    sourceKey: z.string(),
+   /** Used only when the task is created. */
+   id: NewTaskIdSchema.optional(),
    title: z.string(),
    description: z.string(),
    links: LinksSchema.default([]),

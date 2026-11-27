@@ -57,7 +57,16 @@ describe("SqliteTaskRepository", () => {
       const tasks = repo();
       expect(tasks.nextSequence()).toBe(1);
       tasks.save(makeTask({ id: "W-7" }));
+      tasks.save(makeTask({ id: "FDE-560" }));
       expect(tasks.nextSequence()).toBe(8);
+   });
+
+   it("lists tasks in the order they were created, whatever their ids", () => {
+      const tasks = repo();
+      tasks.save(makeTask({ id: "W-9" }));
+      tasks.save(makeTask({ id: "FDE-2" }));
+      tasks.save(makeTask({ id: "W-10" }));
+      expect(tasks.list({}).map((task) => task.id)).toEqual(["W-9", "FDE-2", "W-10"]);
    });
 
    it("finds tasks done in a range that are still done", () => {

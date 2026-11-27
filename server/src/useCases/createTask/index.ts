@@ -15,7 +15,7 @@ export default class CreateTaskUseCase {
    ) {}
 
    async execute(input: unknown): Promise<Task> {
-      const { status, by, sourceKey, ...fields } = parseInput(
+      const { id, status, by, sourceKey, ...fields } = parseInput(
          CreateTaskSchema,
          input,
          InvalidCreateTaskInputError,
@@ -29,6 +29,7 @@ export default class CreateTaskUseCase {
          status,
          this.ctx.clock.now(),
          by,
+         id ?? null,
       );
       this.ctx.changes.publish({ kind: "task", id: task.id });
       return task;

@@ -12,6 +12,12 @@ export class TaskParentNotFoundError extends NotFoundError {
    }
 }
 
+export class TaskIdTakenError extends ConflictError {
+   constructor(readonly id: string) {
+      super(`${id} is already a task`);
+   }
+}
+
 export class TaskSourceKeyTakenError extends ConflictError {
    constructor(
       readonly sourceKey: string,

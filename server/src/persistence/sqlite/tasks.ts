@@ -42,9 +42,11 @@ export default class SqliteTaskRepository implements TaskRepository {
    constructor(private readonly db: Db) {}
 
    nextSequence(): number {
-      const row = this.db.prepare("SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM tasks").get() as {
-         next: number;
-      };
+      const row = this.db
+         .prepare(
+            "SELECT COALESCE(MAX(CAST(substr(id, 3) AS INTEGER)), 0) + 1 AS next FROM tasks WHERE id LIKE 'W-%'",
+         )
+         .get() as { next: number };
       return row.next;
    }
 
@@ -98,10 +100,10 @@ export default class SqliteTaskRepository implements TaskRepository {
       this.db.transaction(() => {
          this.db
             .prepare(
-               `INSERT INTO tasks (seq, id, title, description, status, priority, due, blocked_on,
+               `INSERT INTO tasks (id, title, description, status, priority, due, blocked_on,
                                    tags, parent_id, links, assignee_type, assignee, source_key,
                                    imported_from)
-                VALUES (@seq, @id, @title, @description, @status, @priority, @due, @blocked_on,
+                VALUES (@id, @title, @description, @status, @priority, @due, @blocked_on,
                         @tags, @parent_id, @links, @assignee_type, @assignee, @source_key,
                         @imported_from)
                 ON CONFLICT(id) DO UPDATE SET
@@ -208,9 +210,8 @@ export default class SqliteTaskRepository implements TaskRepository {
    }
 }
 
-function toRow(task: Task): TaskRow {
+function toRow(task: Task): Omit<TaskRow, "seq"> {
    return {
-      seq: Number(task.id.slice(2)),
       id: task.id,
       title: task.title,
       description: task.description,

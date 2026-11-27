@@ -6,12 +6,15 @@ import {
    ClearableTextSchema,
    LinksSchema,
    LocalDateSchema,
+   NewTaskIdSchema,
    PrioritySchema,
    TagsSchema,
    TaskIdSchema,
 } from "../shared/schemas";
 
 export const CreateTaskSchema = z.object({
+   /** Omitted: the Linear ticket's id when free, else the next W- number. */
+   id: NewTaskIdSchema.optional(),
    title: z.string(),
    description: z.string(),
    status: z.enum(["backlog", "picked"]).default("backlog"),

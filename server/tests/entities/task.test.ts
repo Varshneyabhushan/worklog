@@ -12,7 +12,9 @@ import {
    formatTaskId,
    isReopen,
    isTaskId,
+   isTicketId,
    normalizeTag,
+   ticketIdFromSourceKey,
    type RunFinish,
    type TaskEventData,
    type TaskStatus,
@@ -316,6 +318,11 @@ describe("helpers", () => {
       expect(isTaskId("W-142")).toBe(true);
       expect(isTaskId("W-0")).toBe(false);
       expect(isTaskId("w-142")).toBe(false);
+      expect(isTicketId("FDE-561")).toBe(true);
+      expect(isTicketId("W-561")).toBe(false);
+      expect(isTicketId("fde-561")).toBe(false);
+      expect(ticketIdFromSourceKey("linear:FDE-561")).toBe("FDE-561");
+      expect(ticketIdFromSourceKey("gh:acme/app#3")).toBeNull();
    });
 
    it.each([

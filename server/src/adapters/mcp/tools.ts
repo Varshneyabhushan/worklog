@@ -96,7 +96,7 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "create_task",
          description:
-            "Create a task in backlog or picked. A ticket or PR link sets its source key unless one is given. assignee is self (the default) or an agent from list_agents, as { type, name }.",
+            "Create a task in backlog or picked. A ticket or PR link sets its source key unless one is given. id is optional: a ticket id such as FDE-561; without it the task takes its Linear ticket's id when free, else the next W- number. assignee is self (the default) or an agent from list_agents, as { type, name }.",
          schema: CreateTaskSchema,
          useCase: useCases.createTask,
       },
@@ -138,7 +138,7 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "upsert_task_from_source",
          description:
-            "For routines: refresh the title and links of the task with this source key, or create it. Reports whether it is closed.",
+            "For routines: refresh the title and links of the task with this source key, or create it, with id if given, else as create_task names it. Reports whether it is closed.",
          schema: UpsertTaskFromSourceSchema,
          useCase: useCases.upsertTaskFromSource,
       },
@@ -164,7 +164,7 @@ function specs(useCases: McpUseCases): ToolSpec[] {
       {
          name: "add_comment",
          description:
-            "Comment on a task: a note kept on the task that is not work done, so it stays out of the day's Summary. A comment by self that mentions an agent (@name, or @type/name) hands the task to that agent, which then works on it.",
+            "Comment on a worklog task, never on Linear, though a task may share its Linear ticket's id: a note kept on the task that is not work done, so it stays out of the day's Summary. A comment by self that mentions an agent (@name, or @type/name) hands the task to that agent, which then works on it.",
          schema: AddUpdateSchema.omit({ kind: true }),
          useCase: withKind(useCases.addUpdate, "comment"),
       },
