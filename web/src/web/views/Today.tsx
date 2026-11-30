@@ -69,11 +69,14 @@ export function Today() {
                         <a className="today-waiting-title" href={href.task(task.id)}>
                            {task.title}
                         </a>
-                        <span className="today-waits-on">
-                           {[task.blockedOn, task.waitingSince && age(task.waitingSince, now)]
-                              .filter(Boolean)
-                              .join(" · ")}
-                        </span>
+                        {task.blockedOn && (
+                           <span className="today-waits-on" title={task.blockedOn}>
+                              {task.blockedOn}
+                           </span>
+                        )}
+                        {task.waitingSince && (
+                           <span className="today-waiting-age">{age(task.waitingSince, now)}</span>
+                        )}
                      </li>
                   ))}
                </ul>

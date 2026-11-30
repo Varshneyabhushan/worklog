@@ -781,6 +781,8 @@ dialog::backdrop {
 .today-waiting .stub {
    font-size: var(--fs-meta);
    min-width: 44px;
+   flex-shrink: 0;
+   white-space: nowrap;
 }
 
 .today-waiting-title {
@@ -798,9 +800,24 @@ dialog::backdrop {
 
 .today-waits-on {
    margin-left: auto;
+   flex-shrink: 0;
+   max-width: 50%;
+   overflow: hidden;
+   text-overflow: ellipsis;
    color: var(--wait);
    font-size: var(--fs-meta);
    white-space: nowrap;
+}
+
+.today-waiting-age {
+   flex-shrink: 0;
+   color: var(--wait);
+   font-size: var(--fs-meta);
+   white-space: nowrap;
+}
+
+.today-waiting-title + .today-waiting-age {
+   margin-left: auto;
 }
 
 .today-rail {
