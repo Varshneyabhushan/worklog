@@ -211,7 +211,8 @@ entirely to the worklog skill. The service stores none of it.
 - `undo` reverts the last change, or a named one, by writing a reversing event.
 - There is no hard delete for tasks: a mistaken task is `dropped` with reason "created by mistake".
 - `purge` truly deletes a task or day note (e.g. a secret pasted into one), only when you ask for
-  it by name. A mistaken update is simply deleted.
+  it by name; a purged task's `W-` number is never given out again. A mistaken update is simply
+  deleted.
 - Assignment changes are events too; an assignment to an agent starts its run (§3.6), whose
   start and finish are events as well.
 

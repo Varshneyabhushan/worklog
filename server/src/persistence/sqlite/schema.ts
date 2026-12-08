@@ -118,4 +118,13 @@ export const MIGRATIONS: readonly string[] = [
    ALTER TABLE updates ADD COLUMN by_type TEXT NOT NULL DEFAULT 'user';
    UPDATE updates SET by_type = 'system' WHERE by = 'routine';
    `,
+   `
+   CREATE TABLE task_id_sequence (last INTEGER NOT NULL);
+   INSERT INTO task_id_sequence
+      SELECT COALESCE(MAX(CAST(substr(id, 3) AS INTEGER)), 0) FROM tasks WHERE id LIKE 'W-%';
+   -- UPDATE, not an upsert: a restore replays tasks before this table's own row
+   CREATE TRIGGER tasks_id_sequence AFTER INSERT ON tasks WHEN new.id LIKE 'W-%' BEGIN
+      UPDATE task_id_sequence SET last = MAX(last, CAST(substr(new.id, 3) AS INTEGER));
+   END;
+   `,
 ];

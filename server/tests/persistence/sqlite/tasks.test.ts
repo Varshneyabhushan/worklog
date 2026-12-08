@@ -61,6 +61,14 @@ describe("SqliteTaskRepository", () => {
       expect(tasks.nextSequence()).toBe(8);
    });
 
+   it("never numbers a new task after a purged one's id", () => {
+      const tasks = repo();
+      tasks.save(makeTask({ id: "W-1" }));
+      tasks.save(makeTask({ id: "W-2" }));
+      tasks.purge("W-2");
+      expect(tasks.nextSequence()).toBe(3);
+   });
+
    it("lists tasks in the order they were created, whatever their ids", () => {
       const tasks = repo();
       tasks.save(makeTask({ id: "W-9" }));

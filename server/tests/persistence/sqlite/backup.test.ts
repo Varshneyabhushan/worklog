@@ -15,7 +15,14 @@ describe("SQL dump", () => {
       const restored = new Database(":memory:");
       restored.exec(new SqliteBackupSource(db).dumpSql());
 
-      for (const table of ["tasks", "task_events", "updates", "days", "day_notes"]) {
+      for (const table of [
+         "tasks",
+         "task_events",
+         "updates",
+         "days",
+         "day_notes",
+         "task_id_sequence",
+      ]) {
          expect(restored.prepare(`SELECT * FROM ${table}`).all()).toEqual(
             db.prepare(`SELECT * FROM ${table}`).all(),
          );

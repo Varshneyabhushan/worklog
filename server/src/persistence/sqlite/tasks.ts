@@ -43,9 +43,7 @@ export default class SqliteTaskRepository implements TaskRepository {
 
    nextSequence(): number {
       const row = this.db
-         .prepare(
-            "SELECT COALESCE(MAX(CAST(substr(id, 3) AS INTEGER)), 0) + 1 AS next FROM tasks WHERE id LIKE 'W-%'",
-         )
+         .prepare("SELECT last + 1 AS next FROM task_id_sequence")
          .get() as { next: number };
       return row.next;
    }

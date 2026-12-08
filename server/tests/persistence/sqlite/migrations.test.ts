@@ -81,4 +81,16 @@ describe("migrations", () => {
          name: "routine",
       });
    });
+
+   it("starts numbering tasks after the highest W- id already taken", () => {
+      const { file, db: v4 } = databaseAt(4);
+      v4.exec(`
+         INSERT INTO tasks (id, title, description, status, priority, tags, links, assignee)
+         VALUES ('W-5', 't', 'd', 'picked', 'normal', '[]', '[]', 'self'),
+                ('FDE-900', 't', 'd', 'picked', 'normal', '[]', '[]', 'self');
+      `);
+      v4.close();
+
+      expect(new SqliteTaskRepository(openDatabase(file)).nextSequence()).toBe(6);
+   });
 });
