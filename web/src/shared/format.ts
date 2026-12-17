@@ -60,7 +60,7 @@ export function chip(task: Task): string | null {
    if (task.sourceKey === null) return null;
    const ref = task.sourceKey.slice(task.sourceKey.indexOf(":") + 1);
    if (task.sourceKey.startsWith("gh:")) return ref.slice(ref.indexOf("/") + 1);
-   if (task.sourceKey.startsWith("linear:")) return ref;
+   if (task.sourceKey.startsWith("linear:") && ref !== task.id) return ref;
    return null;
 }
 

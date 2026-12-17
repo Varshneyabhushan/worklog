@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { age, chip, elapsed, longDay, shortDate } from "../src/shared/format";
 import type { Task } from "../src/shared/types";
 
-const task = (sourceKey: string | null) => ({ sourceKey }) as Task;
+const task = (sourceKey: string | null, id = "W-1") => ({ sourceKey, id }) as Task;
 
 describe("format", () => {
    it("writes dates the worklog way", () => {
@@ -23,6 +23,10 @@ describe("format", () => {
       expect(chip(task("gh:owner/worklog#31"))).toBe("worklog#31");
       expect(chip(task("pipeline:1545"))).toBeNull();
       expect(chip(task(null))).toBeNull();
+   });
+
+   it("drops the chip when the task already carries the ticket's id", () => {
+      expect(chip(task("linear:FDE-587", "FDE-587"))).toBeNull();
    });
 });
 
