@@ -37,3 +37,15 @@ export function toggledTheme(choice: ThemeChoice, system: Shade): ThemeChoice {
    const next = shadeOf(choice, system) === "dark" ? "light" : "dark";
    return next === system ? "system" : next;
 }
+
+export function themeLabel(choice: ThemeChoice, system: Shade): string {
+   const shade = shadeOf(choice, system);
+   const source = choice === "system" ? "following your system" : "chosen here";
+   const target = shade === "dark" ? "light" : "dark";
+   const follows = toggledTheme(choice, system) === "system" ? " and follow your system" : "";
+   return `${capitalize(shade)} theme, ${source}. Switch to ${target}${follows}.`;
+}
+
+function capitalize(word: string): string {
+   return word[0].toUpperCase() + word.slice(1);
+}

@@ -12,9 +12,11 @@ import {
    readTheme,
    saveTheme,
    shadeOf,
+   themeLabel,
    toggledTheme,
    type Shade,
 } from "./theme";
+import { useShortcuts } from "./shortcuts";
 import { Agents } from "./views/Agents";
 import { Briefs } from "./views/Briefs";
 import { Days } from "./views/Days";
@@ -29,9 +31,11 @@ const SWITCH: { views: Route["view"][]; label: string; to: string }[] = [
    { views: ["days"], label: "Days", to: href.days() },
    { views: ["agents"], label: "Agents", to: href.agents },
 ];
+const PAGES = SWITCH.map((item) => item.to);
 
 export function App() {
    useLiveChanges();
+   useShortcuts(PAGES, href.tasks());
    const route = useRoute();
    const today = useQuery({
       queryKey: ["today"],
@@ -54,19 +58,20 @@ export function App() {
       <AgentColors.Provider value={agentColors}>
          <div className="shell">
             <header className="masthead" ref={masthead}>
-               <h1 className="date">{today.data ? longDay(today.data.date) : "Worklog"}</h1>
+               <p className="date">{today.data ? longDay(today.data.date) : "Worklog"}</p>
+               <ThemeToggle />
                <nav className="seg" aria-label="Pages">
-                  {SWITCH.map((item) => (
+                  {SWITCH.map((item, index) => (
                      <a
                         key={item.label}
                         href={item.to}
+                        title={`${item.label} (${index + 1})`}
                         aria-current={item.views.includes(route.view) ? "page" : undefined}
                      >
                         {item.label}
                      </a>
                   ))}
                </nav>
-               <ThemeToggle />
                {route.view !== "today" && today.data && <Agenda today={today.data} />}
             </header>
             {today.data && today.data.unsignedDays.length > 0 && (
@@ -100,6 +105,7 @@ function ThemeToggle() {
    const [theme, setTheme] = useState(readTheme);
    const system = useSystemShade();
    const target = shadeOf(theme, system) === "dark" ? "light" : "dark";
+   const label = themeLabel(theme, system);
    const toggle = () => {
       const next = toggledTheme(theme, system);
       setTheme(next);
@@ -110,8 +116,8 @@ function ThemeToggle() {
       <button
          type="button"
          className="theme-toggle"
-         aria-label={`Switch to ${target} theme`}
-         title={`Switch to ${target} theme`}
+         aria-label={label}
+         title={label}
          onClick={toggle}
       >
          {target === "dark" ? <MoonIcon /> : <SunIcon />}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyTheme, readTheme, toggledTheme } from "../src/web/theme";
+import { applyTheme, readTheme, themeLabel, toggledTheme } from "../src/web/theme";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,5 +45,16 @@ describe("toggledTheme", () => {
    it("returns to system on reaching the OS shade", () => {
       expect(toggledTheme("dark", "light")).toBe("system");
       expect(toggledTheme("light", "dark")).toBe("system");
+   });
+});
+
+describe("themeLabel", () => {
+   it("names the shade, where it comes from and what a click does", () => {
+      expect(themeLabel("system", "dark")).toBe(
+         "Dark theme, following your system. Switch to light.",
+      );
+      expect(themeLabel("light", "dark")).toBe(
+         "Light theme, chosen here. Switch to dark and follow your system.",
+      );
    });
 });

@@ -12,11 +12,13 @@ body {
 }
 
 .masthead {
-   display: flex;
-   flex-wrap: wrap;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) auto auto;
+   grid-template-areas:
+      "date nav theme"
+      "agenda agenda agenda";
    align-items: center;
-   justify-content: space-between;
-   gap: 8px 16px;
+   gap: 8px 12px;
    padding: 16px 0 12px;
    border-bottom: 1px solid var(--rule);
    margin-bottom: 20px;
@@ -27,6 +29,7 @@ body {
 }
 
 .masthead .date {
+   grid-area: date;
    margin: 0;
    font-size: var(--fs-title);
    font-weight: 600;
@@ -35,24 +38,32 @@ body {
 }
 
 .masthead nav.seg {
-   margin-left: auto;
+   grid-area: nav;
+}
+
+.masthead .agenda {
+   grid-area: agenda;
 }
 
 .theme-toggle {
+   grid-area: theme;
    display: grid;
    place-items: center;
    width: 30px;
    height: 30px;
    padding: 0;
    border-color: transparent;
+   border-radius: 8px;
    background: none;
    color: var(--ink-soft);
 }
 
-.theme-toggle:hover {
-   color: var(--ink);
-   background: color-mix(in srgb, var(--ink) 6%, var(--paper));
-   border-color: transparent;
+@media (hover: hover) {
+   .theme-toggle:hover {
+      color: var(--ink);
+      background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+      border-color: transparent;
+   }
 }
 
 .theme-toggle svg {
@@ -60,13 +71,53 @@ body {
    height: 16px;
    fill: none;
    stroke: currentColor;
-   stroke-width: 2;
+   stroke-width: 1.5;
    stroke-linecap: round;
    stroke-linejoin: round;
 }
 
+.theme-toggle svg * {
+   vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 600px) {
+   .masthead {
+      position: static;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+         "date theme"
+         "nav nav"
+         "agenda agenda";
+   }
+
+   .masthead nav.seg {
+      display: flex;
+   }
+
+   .masthead nav.seg > a {
+      flex: 1;
+      text-align: center;
+   }
+}
+
+@media (pointer: coarse) {
+   .seg > :is(a, button),
+   button:not(.quiet, .mentions button) {
+      min-height: 40px;
+   }
+
+   .seg > a {
+      display: grid;
+      place-items: center;
+   }
+
+   .theme-toggle {
+      width: 40px;
+      height: 40px;
+   }
+}
+
 .agenda {
-   flex-basis: 100%;
    display: flex;
    flex-wrap: wrap;
    gap: 4px 20px;
