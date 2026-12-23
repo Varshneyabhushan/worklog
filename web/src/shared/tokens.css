@@ -175,7 +175,6 @@ textarea {
 
 .card.focus {
    border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
-   box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .card-head {

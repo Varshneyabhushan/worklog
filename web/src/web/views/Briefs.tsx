@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { localTime, longDay, shortDate } from "../../shared/format";
 import { Markdown } from "../../shared/markdown";
 import type { Brief, BriefItem } from "../../shared/types";
-import { api } from "../api";
-import { LEVEL_LABELS, layOut, withCheck } from "../briefLayout";
+import { api, errorText } from "../api";
+import { LEVEL_LABELS, layOut, numberRepeats, withCheck } from "../briefLayout";
 import { href } from "../router";
 
 export function Briefs({ date }: { date: string | null }) {
@@ -69,7 +69,7 @@ function BriefPage({ date }: { date: string }) {
    });
 
    if (query.isPending) return <p className="muted">Loading the brief…</p>;
-   if (query.isError) return <p className="muted">{query.error.message}</p>;
+   if (query.isError) return <p className="muted">{errorText(query.error)}</p>;
    const brief = query.data;
    const { needsYou, sections, progress } = layOut(brief);
    const urgentLeft = needsYou.filter(({ item }) => !(item.id in brief.checks)).length;
@@ -193,9 +193,14 @@ function Item({
             {item.detail && <Markdown className="brief-detail" text={item.detail} />}
             {(item.links.length > 0 || item.taskId) && (
                <div className="brief-links">
-                  {item.links.map((link) => (
-                     <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
-                        {link.label}
+                  {numberRepeats(item.links.map((link) => link.label)).map((label, index) => (
+                     <a
+                        key={item.links[index].url}
+                        href={item.links[index].url}
+                        target="_blank"
+                        rel="noreferrer"
+                     >
+                        {label} ↗
                      </a>
                   ))}
                   {item.taskId && <a href={href.task(item.taskId)}>{item.taskId}</a>}

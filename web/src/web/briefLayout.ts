@@ -45,3 +45,14 @@ export function withCheck(brief: Brief, itemId: string, checked: boolean, at: st
    return { ...brief, checks: checked ? { ...others, [itemId]: at } : others };
 }
 
+/** ["comment", "comment", "PR"] → ["comment 1", "comment 2", "PR"]. */
+export function numberRepeats(labels: string[]): string[] {
+   const seen = new Map<string, number>();
+   return labels.map((label) => {
+      const total = labels.filter((other) => other === label).length;
+      if (total === 1) return label;
+      const nth = (seen.get(label) ?? 0) + 1;
+      seen.set(label, nth);
+      return `${label} ${nth}`;
+   });
+}

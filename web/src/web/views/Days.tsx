@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { longDay, shortDate } from "../../shared/format";
 import { Markdown } from "../../shared/markdown";
-import { api } from "../api";
+import { api, errorText } from "../api";
 import { href } from "../router";
 
 export function Days({ date }: { date: string | null }) {
@@ -39,7 +39,15 @@ export function Days({ date }: { date: string | null }) {
                </button>
             )}
          </nav>
-         {selected ? <DayDetail date={selected} /> : <p className="muted">No days recorded yet.</p>}
+         {selected ? (
+            <DayDetail date={selected} />
+         ) : days.isPending ? (
+            <p className="muted">Loading days…</p>
+         ) : days.isError ? (
+            <p className="muted">{errorText(days.error)}</p>
+         ) : (
+            <p className="muted">No days recorded yet.</p>
+         )}
       </div>
    );
 }
@@ -47,7 +55,7 @@ export function Days({ date }: { date: string | null }) {
 function DayDetail({ date }: { date: string }) {
    const view = useQuery({ queryKey: ["day", date], queryFn: () => api.day(date) });
    if (view.isPending) return <p className="muted">Loading {shortDate(date)}…</p>;
-   if (view.isError) return <p className="muted">{view.error.message}</p>;
+   if (view.isError) return <p className="muted">{errorText(view.error)}</p>;
    const { day } = view.data;
 
    return (

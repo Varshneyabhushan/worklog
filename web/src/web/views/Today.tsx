@@ -149,8 +149,11 @@ function Schedule({ today, now }: { today: TodayData; now: Date }) {
                      <span
                         className="today-now-line"
                         style={{ top: `${(clock.minute / 60) * 100}%` }}
+                        title={`now ${localTime(now.toISOString(), timeZone)}`}
                      >
-                        now {localTime(now.toISOString(), timeZone)}
+                        <span className="visually-hidden">
+                           now {localTime(now.toISOString(), timeZone)}
+                        </span>
                      </span>
                   )}
                </li>

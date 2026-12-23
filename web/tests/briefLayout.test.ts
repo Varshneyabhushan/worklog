@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Brief, BriefItem } from "../src/shared/types";
-import { layOut, withCheck } from "../src/web/briefLayout";
+import { layOut, numberRepeats, withCheck } from "../src/web/briefLayout";
 
 const item = (id: string, level: BriefItem["level"], checkable = level !== "fyi"): BriefItem => ({
    id,
@@ -52,5 +52,12 @@ describe("withCheck", () => {
       expect(withCheck(ticked, "b-todo", false, "x").checks).toEqual({
          "c-urgent": "2026-12-18T06:00:00Z",
       });
+   });
+});
+
+describe("numberRepeats", () => {
+   it("numbers only the labels that repeat", () => {
+      expect(numberRepeats(["comment", "PR", "comment"])).toEqual(["comment 1", "PR", "comment 2"]);
+      expect(numberRepeats(["PR"])).toEqual(["PR"]);
    });
 });

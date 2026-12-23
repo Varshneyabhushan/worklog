@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ACTOR_ICONS } from "../../shared/actors";
 import { age } from "../../shared/format";
 import type { Agent, Task } from "../../shared/types";
 import { agentSummary, agentWork } from "../agents";
-import { api } from "../api";
+import { api, errorText } from "../api";
 import { href } from "../router";
 
 const ENGINES: Partial<Record<Agent["type"], string>> = { claude: "Claude Code", codex: "Codex" };
@@ -17,7 +17,7 @@ export function Agents() {
    });
 
    if (agents.isPending) return <p className="muted">Loading agents…</p>;
-   if (agents.isError) return <p className="muted">{agents.error.message}</p>;
+   if (agents.isError) return <p className="muted">{errorText(agents.error)}</p>;
    if (agents.data.length === 0) {
       return (
          <p className="muted">
@@ -62,9 +62,7 @@ function AgentCard({ agent, open }: { agent: Agent; open: Task[] }) {
                </span>
             </div>
          </header>
-         <p className="agent-about" title={agent.description}>
-            {agentSummary(agent.description)}
-         </p>
+         <About text={agent.description} />
          <TaskList title="Working on" tasks={assigned} running />
          <TaskList title="Answered, waiting for you" tasks={answered} />
          {assigned.length === 0 && answered.length === 0 && (
@@ -94,5 +92,28 @@ function TaskList({ title, tasks, running }: { title: string; tasks: Task[]; run
             ))}
          </ul>
       </section>
+   );
+}
+
+function About({ text }: { text: string }) {
+   const box = useRef<HTMLParagraphElement>(null);
+   const [open, setOpen] = useState(false);
+   const [clipped, setClipped] = useState(false);
+   const summary = agentSummary(text);
+   useLayoutEffect(() => {
+      const el = box.current;
+      if (el && !open) setClipped(el.scrollHeight > el.clientHeight || summary !== text.trim());
+   }, [open, summary, text]);
+   return (
+      <div className="agent-about">
+         <p ref={box} className={open ? undefined : "clamp"}>
+            {open ? text : summary}
+         </p>
+         {clipped && (
+            <button className="quiet" onClick={() => setOpen(!open)}>
+               {open ? "Less" : "More"}
+            </button>
+         )}
+      </div>
    );
 }

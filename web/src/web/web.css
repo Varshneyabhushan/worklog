@@ -760,6 +760,16 @@ button.quiet {
    letter-spacing: -0.01em;
 }
 
+.day > section > h2 {
+   font-size: var(--fs-body);
+   margin-top: 24px;
+}
+
+.day .markdown :is(h1, h2, h3) {
+   font-size: var(--fs-ui);
+   color: var(--ink-soft);
+}
+
 .note {
    background: var(--surface);
    border: 1px solid var(--rule);
@@ -845,11 +855,8 @@ dialog::backdrop {
 /* Today */
 
 .today-page {
-   max-width: 980px;
-   margin: 0 auto;
    display: grid;
-   grid-template-columns: minmax(0, 560px) 300px;
-   justify-content: space-between;
+   grid-template-columns: minmax(0, 1fr) 320px;
    align-items: start;
    gap: 28px;
 }
@@ -980,10 +987,11 @@ dialog::backdrop {
 }
 
 .today-meeting {
+   position: relative;
+   z-index: 1;
    border-radius: 6px;
    padding: 4px 8px;
    background: color-mix(in srgb, var(--ink) 4%, var(--surface));
-   border-left: 3px solid var(--rule);
 }
 
 .today-meeting time {
@@ -1024,14 +1032,21 @@ dialog::backdrop {
 
 .today-now-line {
    position: absolute;
-   left: 48px;
+   left: 44px;
    right: 0;
    border-top: 2px solid var(--danger);
-   color: var(--danger);
-   font-size: var(--fs-meta);
-   line-height: 1;
-   padding-left: 4px;
    pointer-events: none;
+}
+
+.today-now-line::before {
+   content: "";
+   position: absolute;
+   left: -4px;
+   top: -5px;
+   width: 8px;
+   height: 8px;
+   border-radius: 50%;
+   background: var(--danger);
 }
 
 .today-free {
@@ -1075,6 +1090,8 @@ dialog::backdrop {
 }
 
 .today-log-head .stub {
+   flex-shrink: 0;
+   white-space: nowrap;
    color: var(--ink-soft);
    font-size: var(--fs-meta);
    font-weight: 400;
@@ -1109,6 +1126,21 @@ dialog::backdrop {
    }
 }
 
+@media (max-width: 600px) {
+   .today-waiting li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      column-gap: 10px;
+   }
+
+   .today-waits-on {
+      grid-column: 2 / -1;
+      grid-row: 2;
+      max-width: none;
+      margin-left: 0;
+   }
+}
+
 .agents {
    display: grid;
    gap: 1rem;
@@ -1122,7 +1154,6 @@ dialog::backdrop {
 }
 
 .agent-card {
-   border-top: 3px solid color-mix(in srgb, var(--agent, var(--rule)) 60%, var(--rule));
    gap: 10px;
 }
 
@@ -1147,12 +1178,21 @@ dialog::backdrop {
    background: color-mix(in srgb, var(--agent, var(--review)) 14%, var(--surface));
 }
 
-.agent-about {
+.agent-about p {
    margin: 0;
+   white-space: pre-line;
+}
+
+.agent-about .clamp {
    display: -webkit-box;
-   -webkit-line-clamp: 4;
+   -webkit-line-clamp: 3;
    -webkit-box-orient: vertical;
    overflow: hidden;
+}
+
+.agent-about button {
+   margin-top: 2px;
+   padding-left: 0;
 }
 
 .agent-card h3 {
@@ -1429,7 +1469,6 @@ dialog::backdrop {
    padding: 2px 14px 10px;
    border-radius: 8px;
    background: color-mix(in srgb, var(--high-bg) 55%, var(--surface));
-   box-shadow: inset 4px 0 0 var(--high);
 }
 
 .needs-you h2 {
@@ -1443,10 +1482,7 @@ dialog::backdrop {
 }
 
 .needs-you.clear {
-   background: var(--surface);
-   box-shadow:
-      inset 4px 0 0 var(--done),
-      inset 0 0 0 1px var(--rule);
+   background: color-mix(in srgb, var(--done) 8%, var(--surface));
 }
 
 .needs-you.clear h2 {
@@ -1502,11 +1538,13 @@ dialog::backdrop {
 }
 
 .brief-line {
-   display: flex;
-   flex-wrap: wrap;
-   align-items: baseline;
-   gap: 4px 8px;
    overflow-wrap: anywhere;
+}
+
+.brief-line > .pill,
+.brief-line > .muted {
+   display: inline-block;
+   margin-right: 8px;
 }
 
 .brief-line label {
@@ -1554,9 +1592,7 @@ dialog::backdrop {
 }
 
 .brief-item.checked :is(.brief-line, .brief-detail) {
-   text-decoration: line-through;
-   text-decoration-color: var(--ink-faint);
-   opacity: 0.55;
+   opacity: 0.6;
 }
 
 .brief-item.checked .pill.level {
