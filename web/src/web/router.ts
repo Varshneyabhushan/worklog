@@ -4,6 +4,7 @@ export type TaskLayout = "board" | "list";
 
 export type Route =
    | { view: "today" }
+   | { view: "briefs"; date: string | null }
    | { view: "tasks"; layout: TaskLayout | null }
    | { view: "task"; id: string }
    | { view: "days"; date: string | null }
@@ -18,6 +19,7 @@ export function parseRoute(hash: string): Route {
       const layout = new URLSearchParams(query).get("view");
       return { view: "tasks", layout: layout === "board" || layout === "list" ? layout : null };
    }
+   if (view === "briefs") return { view: "briefs", date: param ?? null };
    if (view === "days") return { view: "days", date: param ?? null };
    if (view === "agents") return { view: "agents" };
    return { view: "today" };
@@ -25,6 +27,7 @@ export function parseRoute(hash: string): Route {
 
 export const href = {
    today: "#/",
+   briefs: (date?: string) => (date ? `#/briefs/${date}` : "#/briefs"),
    tasks: (layout?: TaskLayout) => (layout ? `#/tasks?view=${layout}` : "#/tasks"),
    task: (id: string) => `#/tasks/${id}`,
    days: (date?: string) => (date ? `#/days/${date}` : "#/days"),

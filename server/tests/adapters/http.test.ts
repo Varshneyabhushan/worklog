@@ -31,6 +31,34 @@ describe("HTTP adapter", () => {
       expect(fetched.body.data.task.id).toBe("W-1");
    });
 
+   it("lists briefs and ticks an item", async () => {
+      const { useCases } = makeApp();
+      const app = createHttpApp({
+         useCases,
+         logger: pino({ level: "silent" }),
+         host: "127.0.0.1",
+         mcpRouter: Router(),
+         staticDir: null,
+      });
+      await useCases.saveBrief.execute({
+         sections: [
+            { id: "gh", title: "GitHub", items: [{ id: "pr-23", level: "todo", text: "PR" }] },
+         ],
+      });
+
+      const listed = await request(app).get("/api/briefs").expect(200);
+      expect(listed.body.data.map((brief: { date: string }) => brief.date)).toEqual(["2026-11-03"]);
+
+      const ticked = await request(app)
+         .put("/api/briefs/2026-11-03/items/pr-23/check")
+         .send({ checked: true })
+         .expect(200);
+      expect(ticked.body.data.progress).toEqual({ checkable: 1, checked: 1 });
+
+      const missing = await request(app).get("/api/briefs/2026-11-01").expect(404);
+      expect(missing.body.error.code).toBe("BRIEF_NOT_FOUND");
+   });
+
    it("maps errors to the error envelope", async () => {
       const app = http();
       const missing = await request(app).get("/api/tasks/W-9").expect(404);

@@ -30,4 +30,16 @@ describe("SQL dump", () => {
       expect(restored.pragma("user_version", { simple: true })).toBe(MIGRATIONS.length);
       expect(new SqliteSearchIndex(restored).search("thursday", ["note"], 5)).toHaveLength(1);
    });
+
+   it("keeps the briefs table but none of its rows", async () => {
+      const { db, useCases } = makeApp();
+      await useCases.saveBrief.execute({
+         sections: [{ id: "mail", title: "Mail", items: [] }],
+      });
+
+      const restored = new Database(":memory:");
+      restored.exec(new SqliteBackupSource(db).dumpSql());
+
+      expect(restored.prepare("SELECT * FROM briefs").all()).toEqual([]);
+   });
 });

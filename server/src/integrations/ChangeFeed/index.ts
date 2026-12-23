@@ -1,4 +1,4 @@
-export type ChangeKind = "task" | "update" | "day" | "meeting" | "run";
+export type ChangeKind = "task" | "update" | "day" | "meeting" | "run" | "brief";
 
 export interface Change {
    kind: ChangeKind;

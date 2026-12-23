@@ -21,7 +21,23 @@ const marked = new Marked({
    },
 });
 
-export function Markdown({ text, className }: { text: string; className?: string }) {
+export function Markdown({
+   text,
+   className,
+   inline = false,
+}: {
+   text: string;
+   className?: string;
+   inline?: boolean;
+}) {
+   if (inline) {
+      return (
+         <span
+            className={className}
+            dangerouslySetInnerHTML={{ __html: marked.parseInline(text, { async: false }) }}
+         />
+      );
+   }
    const html = marked.parse(text, { async: false });
    return (
       <div

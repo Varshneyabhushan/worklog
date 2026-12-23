@@ -1,4 +1,5 @@
 import type {
+   Brief,
    Agent,
    Day,
    DayView,
@@ -63,6 +64,10 @@ export const api = {
    days: (before?: string) =>
       call<Day[]>("GET", `/api/days?limit=30${before ? `&before=${before}` : ""}`),
    day: (date: string) => call<DayView>("GET", `/api/days/${date}`),
+   briefs: () => call<Brief[]>("GET", "/api/briefs"),
+   brief: (date: string) => call<Brief>("GET", `/api/briefs/${date}`),
+   checkBriefItem: (date: string, itemId: string, checked: boolean) =>
+      call<Brief>("PUT", `/api/briefs/${date}/items/${itemId}/check`, { checked }),
    search: (query: string) =>
       call<SearchHit[]>("GET", `/api/search?q=${encodeURIComponent(query)}&limit=50`),
 };

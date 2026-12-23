@@ -2,6 +2,7 @@ import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js
 import express, { type Express, type Router } from "express";
 import type { Logger } from "pino";
 import { fail } from "./respond";
+import { createBriefsRouter, type BriefsRouterDependencies } from "./routes/briefs.router";
 import { createDaysRouter, type DaysRouterDependencies } from "./routes/days.router";
 import { createEventsRouter, type EventsRouterDependencies } from "./routes/events.router";
 import { createMeetingsRouter, type MeetingsRouterDependencies } from "./routes/meetings.router";
@@ -14,6 +15,7 @@ export type HttpUseCases = TasksRouterDependencies &
    DaysRouterDependencies &
    MeetingsRouterDependencies &
    ViewsRouterDependencies &
+   BriefsRouterDependencies &
    EventsRouterDependencies;
 
 export interface HttpDependencies {
@@ -40,6 +42,7 @@ export default function createHttpApp(deps: HttpDependencies): Express {
    app.use("/api/updates", createUpdatesRouter(useCases, logger));
    app.use("/api/days", createDaysRouter(useCases, logger));
    app.use("/api/meetings", createMeetingsRouter(useCases, logger));
+   app.use("/api/briefs", createBriefsRouter(useCases, logger));
    app.use("/api", createViewsRouter(useCases, logger));
 
    if (deps.staticDir !== null) {

@@ -149,3 +149,29 @@ export interface LiveRun {
    plan: PlanItem[];
    steps: LiveStep[];
 }
+
+export type BriefLevel = "urgent" | "todo" | "fyi" | "ok";
+
+export interface BriefItem {
+   id: string;
+   level: BriefLevel;
+   text: string;
+   detail: string | null;
+   links: { label: string; url: string }[];
+   taskId: string | null;
+   checkable: boolean;
+}
+
+export interface BriefSection {
+   id: string;
+   title: string;
+   items: BriefItem[];
+}
+
+export interface Brief {
+   date: string;
+   since: string | null;
+   savedAt: string;
+   sections: BriefSection[];
+   checks: Record<string, string>;
+}

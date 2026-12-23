@@ -14,6 +14,7 @@ import { DeleteUpdateSchema } from "../../useCases/deleteUpdate/schema";
 import { EditMeetingSchema } from "../../useCases/editMeeting/schema";
 import { EditTaskSchema } from "../../useCases/editTask/schema";
 import { EditUpdateSchema } from "../../useCases/editUpdate/schema";
+import { GetBriefSchema } from "../../useCases/getBrief/schema";
 import { GetDaySchema } from "../../useCases/getDay/schema";
 import { GetTaskSchema } from "../../useCases/getTask/schema";
 import { ListDaysSchema } from "../../useCases/listDays/schema";
@@ -24,6 +25,7 @@ import { MoveTaskSchema } from "../../useCases/moveTask/schema";
 import { MoveUpdateSchema } from "../../useCases/moveUpdate/schema";
 import { PurgeTaskSchema } from "../../useCases/purgeTask/schema";
 import { ReopenTaskSchema } from "../../useCases/reopenTask/schema";
+import { SaveBriefSchema } from "../../useCases/saveBrief/schema";
 import { SearchSchema } from "../../useCases/search/schema";
 import { SignOffDaySchema } from "../../useCases/signOffDay/schema";
 import { UndoTaskChangeSchema } from "../../useCases/undoTaskChange/schema";
@@ -249,6 +251,20 @@ function specs(useCases: McpUseCases): ToolSpec[] {
          description: "Full-text search over task titles and descriptions, updates and day notes.",
          schema: SearchSchema,
          useCase: useCases.search,
+      },
+      {
+         name: "save_brief",
+         description:
+            "Save the morning brief the board shows at #/briefs/<date> (today when no date is given). Sections hold items, each with a level: urgent, todo, fyi or ok. urgent and todo items get a checkbox unless checkable says otherwise. Item ids are lowercase-hyphenated and unique in the brief; saving the same date again keeps the ticks of the ids it still has. Only the newest 7 briefs are kept.",
+         schema: SaveBriefSchema,
+         useCase: useCases.saveBrief,
+      },
+      {
+         name: "get_brief",
+         description:
+            "A morning brief with the user's ticks: checks maps each ticked item id to when it was ticked. The newest brief when no date is given.",
+         schema: GetBriefSchema,
+         useCase: useCases.getBrief,
       },
       {
          name: "export_backup",

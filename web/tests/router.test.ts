@@ -21,6 +21,8 @@ describe("parseRoute", () => {
       expect(parseRoute("#/days/2026-11-05")).toEqual({ view: "days", date: "2026-11-05" });
       expect(parseRoute("#/days")).toEqual({ view: "days", date: null });
       expect(parseRoute("#/agents")).toEqual({ view: "agents" });
+      expect(parseRoute("#/briefs")).toEqual({ view: "briefs", date: null });
+      expect(parseRoute("#/briefs/2026-12-18")).toEqual({ view: "briefs", date: "2026-12-18" });
    });
 });
 

@@ -321,6 +321,22 @@ Existing tasks keep their ids.
 **Consequence:** "comment on FDE-561" can now mean the worklog or Linear. The worklog skill asks
 which, and Linear's `save_comment` always asks for permission.
 
+## D23 — The morning brief lives in the service, a week at a time
+
+**Choice:** the morning routine saves its findings with `save_brief`: one `briefs` row per date
+holding sections, items and the user's ticks. The board shows it at `#/briefs`, where urgent and
+todo items get a checkbox; `get_brief` reads the ticks back. Saving prunes to the newest 7, and
+the SQL dump keeps the table but none of its rows.
+
+**Why:** the chat summary was the only place to read the morning, and a page opened from disk
+could not keep ticks anywhere Claude can read.
+
+**Rejected:** a static HTML file per morning, whose ticks stay in the browser; a claude.ai
+artifact, which would store mail previews and customer threads off the machine.
+
+**Consequence:** a tick is a record, not an action: it changes no task, and the skill proposes
+what a tick implies.
+
 ---
 
 ## Open decisions / TODO

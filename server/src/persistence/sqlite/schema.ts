@@ -127,4 +127,13 @@ export const MIGRATIONS: readonly string[] = [
       UPDATE task_id_sequence SET last = MAX(last, CAST(substr(new.id, 3) AS INTEGER));
    END;
    `,
+   `
+   CREATE TABLE briefs (
+      date TEXT PRIMARY KEY,
+      since TEXT,
+      sections TEXT NOT NULL,
+      checks TEXT NOT NULL,
+      saved_at TEXT NOT NULL
+   );
+   `,
 ];

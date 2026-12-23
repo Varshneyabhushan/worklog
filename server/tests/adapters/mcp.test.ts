@@ -55,6 +55,22 @@ describe("MCP adapter", () => {
       });
    });
 
+   it("saves a brief and reads its ticks back", async () => {
+      const client = await connect();
+      await client.callTool({
+         name: "save_brief",
+         arguments: {
+            since: "2026-11-02",
+            sections: [
+               { id: "gh", title: "GitHub", items: [{ id: "pr-23", level: "todo", text: "PR" }] },
+            ],
+         },
+      });
+      const brief = JSON.parse(text(await client.callTool({ name: "get_brief", arguments: {} })));
+      expect(brief).toMatchObject({ date: "2026-11-03", since: "2026-11-02", checks: {} });
+      expect(brief.sections[0].items[0]).toMatchObject({ checkable: true, links: [] });
+   });
+
    it("offers cancel_run to the main server", async () => {
       const client = await connect();
       const names = (await client.listTools()).tools.map((tool) => tool.name);

@@ -6,6 +6,7 @@ import type { Clock } from "./integrations/Clock";
 import type { FileWriter } from "./integrations/FileSystem";
 import LiveRuns from "./integrations/LiveRuns";
 import SqliteBackupSource from "./persistence/sqlite/backup";
+import SqliteBriefRepository from "./persistence/sqlite/briefs";
 import type { Db } from "./persistence/sqlite/database";
 import SqliteDayRepository from "./persistence/sqlite/days";
 import SqliteMeetingRepository from "./persistence/sqlite/meetings";
@@ -13,6 +14,7 @@ import SqliteSearchIndex from "./persistence/sqlite/search";
 import SqliteTaskRepository from "./persistence/sqlite/tasks";
 import SqliteUpdateRepository from "./persistence/sqlite/updates";
 import { BackupService } from "./services/backup";
+import { BriefService } from "./services/brief";
 import { DayService } from "./services/day";
 import { MeetingService } from "./services/meeting";
 import { SearchService } from "./services/search";
@@ -20,6 +22,7 @@ import { TaskService } from "./services/task";
 import { UpdateService } from "./services/update";
 import AbandonRunsUseCase from "./useCases/abandonRuns";
 import CancelRunUseCase from "./useCases/cancelRun";
+import CheckBriefItemUseCase from "./useCases/checkBriefItem";
 import AddDayNoteUseCase from "./useCases/addDayNote";
 import AddMeetingUseCase from "./useCases/addMeeting";
 import AddUpdateUseCase from "./useCases/addUpdate";
@@ -31,12 +34,14 @@ import DeleteUpdateUseCase from "./useCases/deleteUpdate";
 import EditMeetingUseCase from "./useCases/editMeeting";
 import EditTaskUseCase from "./useCases/editTask";
 import EditUpdateUseCase from "./useCases/editUpdate";
+import GetBriefUseCase from "./useCases/getBrief";
 import ExportBackupUseCase from "./useCases/exportBackup";
 import GetDayUseCase from "./useCases/getDay";
 import GetLiveRunUseCase from "./useCases/getLiveRun";
 import GetTaskUseCase from "./useCases/getTask";
 import GetTodayUseCase from "./useCases/getToday";
 import ListAgentsUseCase from "./useCases/listAgents";
+import ListBriefsUseCase from "./useCases/listBriefs";
 import ListDaysUseCase from "./useCases/listDays";
 import ListMeetingsUseCase from "./useCases/listMeetings";
 import ListPendingRunsUseCase from "./useCases/listPendingRuns";
@@ -47,6 +52,7 @@ import MoveUpdateUseCase from "./useCases/moveUpdate";
 import PurgeTaskUseCase from "./useCases/purgeTask";
 import ReopenTaskUseCase from "./useCases/reopenTask";
 import RunAgentUseCase from "./useCases/runAgent";
+import SaveBriefUseCase from "./useCases/saveBrief";
 import SearchUseCase from "./useCases/search";
 import type { UseCaseContext } from "./useCases/shared/context";
 import SignOffDayUseCase from "./useCases/signOffDay";
@@ -79,6 +85,7 @@ export function createUseCases(settings: AppSettings) {
    const meetings = new MeetingService(new SqliteMeetingRepository(db));
    const search = new SearchService(new SqliteSearchIndex(db));
    const backup = new BackupService(new SqliteBackupSource(db));
+   const briefs = new BriefService(new SqliteBriefRepository(db));
 
    const changes = new ChangeFeed((err) => logger.error({ err }, "change listener failed"));
    const ctx: UseCaseContext = { clock, timeZone, changes };
@@ -118,6 +125,10 @@ export function createUseCases(settings: AppSettings) {
       deleteMeeting: new DeleteMeetingUseCase(meetings, ctx),
       listMeetings: new ListMeetingsUseCase(meetings, ctx),
       getToday: new GetTodayUseCase(today, ctx),
+      saveBrief: new SaveBriefUseCase(briefs, ctx),
+      getBrief: new GetBriefUseCase(briefs),
+      listBriefs: new ListBriefsUseCase(briefs),
+      checkBriefItem: new CheckBriefItemUseCase(briefs, ctx),
       search: new SearchUseCase(search, updates),
       exportBackup: new ExportBackupUseCase(backup, files, settings.backupPath),
       watchChanges: new WatchChangesUseCase(ctx),

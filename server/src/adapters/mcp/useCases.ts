@@ -11,6 +11,7 @@ import type CancelRunUseCase from "../../useCases/cancelRun";
 import type EditTaskUseCase from "../../useCases/editTask";
 import type EditUpdateUseCase from "../../useCases/editUpdate";
 import type ExportBackupUseCase from "../../useCases/exportBackup";
+import type GetBriefUseCase from "../../useCases/getBrief";
 import type GetDayUseCase from "../../useCases/getDay";
 import type GetTaskUseCase from "../../useCases/getTask";
 import type GetTodayUseCase from "../../useCases/getToday";
@@ -23,6 +24,7 @@ import type MoveTaskUseCase from "../../useCases/moveTask";
 import type MoveUpdateUseCase from "../../useCases/moveUpdate";
 import type PurgeTaskUseCase from "../../useCases/purgeTask";
 import type ReopenTaskUseCase from "../../useCases/reopenTask";
+import type SaveBriefUseCase from "../../useCases/saveBrief";
 import type SearchUseCase from "../../useCases/search";
 import type SignOffDayUseCase from "../../useCases/signOffDay";
 import type UndoTaskChangeUseCase from "../../useCases/undoTaskChange";
@@ -58,4 +60,6 @@ export interface McpUseCases {
    search: SearchUseCase;
    exportBackup: ExportBackupUseCase;
    listAgents: ListAgentsUseCase;
+   saveBrief: SaveBriefUseCase;
+   getBrief: GetBriefUseCase;
 }

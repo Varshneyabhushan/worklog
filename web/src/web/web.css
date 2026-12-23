@@ -1249,3 +1249,205 @@ dialog::backdrop {
    gap: 6px;
    align-items: center;
 }
+
+/* Brief */
+
+.brief {
+   max-width: 48rem;
+}
+
+.brief-head h1 {
+   margin: 0 0 4px;
+   font-size: var(--fs-title);
+   font-weight: 600;
+   letter-spacing: -0.01em;
+}
+
+.brief-head p {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: baseline;
+   gap: 0 6px;
+   margin: 0;
+}
+
+.brief-progress {
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   margin-top: 10px;
+   font-size: var(--fs-ui);
+   color: var(--ink-soft);
+   font-variant-numeric: tabular-nums;
+}
+
+.brief-progress progress {
+   width: 12rem;
+   accent-color: var(--done);
+}
+
+.brief ul {
+   list-style: none;
+   margin: 0;
+   padding: 0;
+   display: grid;
+   gap: 2px;
+}
+
+.brief h2 {
+   display: flex;
+   align-items: baseline;
+   gap: 8px;
+}
+
+.needs-you {
+   margin-top: 20px;
+   padding: 2px 14px 10px;
+   border-radius: 8px;
+   background: color-mix(in srgb, var(--high-bg) 55%, var(--surface));
+   box-shadow: inset 4px 0 0 var(--high);
+}
+
+.needs-you h2 {
+   color: var(--high);
+   font-size: var(--fs-body);
+}
+
+.needs-you .count {
+   font-size: var(--fs-meta);
+   font-weight: 500;
+}
+
+.needs-you.clear {
+   background: var(--surface);
+   box-shadow:
+      inset 4px 0 0 var(--done),
+      inset 0 0 0 1px var(--rule);
+}
+
+.needs-you.clear h2 {
+   color: var(--done);
+}
+
+.brief-section {
+   border-top: 1px solid var(--rule);
+   margin-top: 16px;
+}
+
+.brief-item {
+   display: grid;
+   grid-template-columns: 18px minmax(0, 1fr);
+   gap: 10px;
+   align-items: start;
+   padding: 6px 4px;
+   border-radius: 6px;
+}
+
+.brief-item:has(input:hover) {
+   background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+.brief-item input {
+   width: 16px;
+   height: 16px;
+   margin: 2px 0 0;
+   accent-color: var(--accent);
+   cursor: pointer;
+}
+
+.brief-item.urgent input {
+   accent-color: var(--high);
+}
+
+.brief-bullet {
+   width: 6px;
+   height: 6px;
+   margin: 7px 0 0 5px;
+   border-radius: 50%;
+   background: var(--ink-faint);
+}
+
+.brief-item.ok .brief-bullet {
+   background: var(--done);
+}
+
+.brief-body {
+   display: grid;
+   gap: 4px;
+   min-width: 0;
+}
+
+.brief-line {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: baseline;
+   gap: 4px 8px;
+   overflow-wrap: anywhere;
+}
+
+.brief-line label {
+   cursor: pointer;
+}
+
+.brief-item.urgent .brief-line {
+   font-weight: 500;
+}
+
+.brief-item:is(.fyi, .ok) .brief-line {
+   color: var(--ink-soft);
+}
+
+.pill.level {
+   font-weight: 600;
+   letter-spacing: 0.02em;
+}
+
+.pill.level.urgent {
+   background: var(--high-bg);
+   color: var(--high);
+}
+
+.pill.level.todo {
+   background: var(--accent-soft);
+   color: var(--accent);
+}
+
+.pill.level.ok {
+   background: color-mix(in srgb, var(--done) 14%, var(--surface));
+   color: var(--done);
+}
+
+.brief-detail {
+   font-size: var(--fs-ui);
+   color: var(--ink-soft);
+}
+
+.brief-links {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 4px 12px;
+   font-size: var(--fs-meta);
+}
+
+.brief-item.checked :is(.brief-line, .brief-detail) {
+   text-decoration: line-through;
+   text-decoration-color: var(--ink-faint);
+   opacity: 0.55;
+}
+
+.brief-item.checked .pill.level {
+   background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+   color: var(--ink-soft);
+}
+
+.brief-foot {
+   margin-top: 24px;
+}
+
+@media print {
+   .masthead,
+   .day-list,
+   .brief-foot {
+      display: none;
+   }
+}

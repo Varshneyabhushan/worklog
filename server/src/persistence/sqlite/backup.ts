@@ -21,7 +21,9 @@ export default class SqliteBackupSource implements BackupSource {
 
       const ofType = (type: SchemaObject["type"]) =>
          objects.filter((object) => object.type === type);
-      const plainTables = ofType("table").filter((table) => !/^CREATE VIRTUAL/i.test(table.sql));
+      const plainTables = ofType("table").filter(
+         (table) => !/^CREATE VIRTUAL/i.test(table.sql) && !SCHEMA_ONLY.has(table.name),
+      );
 
       // triggers go in before the rows, so restoring the rows rebuilds the search index
       const lines = ["PRAGMA foreign_keys = OFF;", "BEGIN TRANSACTION;"];
@@ -41,6 +43,9 @@ export default class SqliteBackupSource implements BackupSource {
       return lines.join("\n");
    }
 }
+
+// briefs last a week, so a restore starts with none
+const SCHEMA_ONLY = new Set(["briefs"]);
 
 // sqlite's own objects and the FTS5 shadow tables behind `search`
 function isInternal(name: string): boolean {
