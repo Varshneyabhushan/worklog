@@ -274,7 +274,8 @@ Served by the service on `127.0.0.1`.
   the git commit.
 - **Days:** list of days, each with its notes and frozen Summary, read from the database,
   not the markdown.
-- **Theme:** System, Light or Dark from the masthead, remembered per browser; System follows the OS.
+- **Theme:** one masthead button flips between light and dark, remembered per browser. Until it is
+  used, or once it lands on the OS's own shade, the page follows the OS.
 - Not in v1: editing meetings, settings.
 
 ### 9.4 MCP App

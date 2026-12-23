@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyTheme, readTheme } from "../src/web/theme";
+import { applyTheme, readTheme, toggledTheme } from "../src/web/theme";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,5 +33,17 @@ describe("applyTheme", () => {
       expect(root.dataset.theme).toBe("light");
       applyTheme("system");
       expect("theme" in root.dataset).toBe(false);
+   });
+});
+
+describe("toggledTheme", () => {
+   it("flips the shade on show", () => {
+      expect(toggledTheme("system", "light")).toBe("dark");
+      expect(toggledTheme("system", "dark")).toBe("light");
+   });
+
+   it("returns to system on reaching the OS shade", () => {
+      expect(toggledTheme("dark", "light")).toBe("system");
+      expect(toggledTheme("light", "dark")).toBe("system");
    });
 });

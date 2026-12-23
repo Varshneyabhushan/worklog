@@ -1,7 +1,10 @@
 export type ThemeChoice = "system" | "light" | "dark";
+export type Shade = "light" | "dark";
 
 // index.html reads the same key before first paint.
 const THEME_KEY = "worklog.theme";
+
+export const darkQuery = "(prefers-color-scheme: dark)";
 
 export function readTheme(): ThemeChoice {
    try {
@@ -14,7 +17,8 @@ export function readTheme(): ThemeChoice {
 
 export function saveTheme(choice: ThemeChoice): void {
    try {
-      localStorage.setItem(THEME_KEY, choice);
+      if (choice === "system") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, choice);
    } catch {}
 }
 
@@ -22,4 +26,14 @@ export function applyTheme(choice: ThemeChoice): void {
    const { dataset } = document.documentElement;
    if (choice === "system") delete dataset.theme;
    else dataset.theme = choice;
+}
+
+export function shadeOf(choice: ThemeChoice, system: Shade): Shade {
+   return choice === "system" ? system : choice;
+}
+
+/** Flips the shown shade; landing on the OS's own shade goes back to following the OS. */
+export function toggledTheme(choice: ThemeChoice, system: Shade): ThemeChoice {
+   const next = shadeOf(choice, system) === "dark" ? "light" : "dark";
+   return next === system ? "system" : next;
 }

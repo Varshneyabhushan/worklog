@@ -6,7 +6,15 @@ import { Agenda } from "./Agenda";
 import { api } from "./api";
 import { useLiveChanges } from "./live";
 import { href, useRoute, type Route } from "./router";
-import { applyTheme, readTheme, saveTheme, type ThemeChoice } from "./theme";
+import {
+   applyTheme,
+   darkQuery,
+   readTheme,
+   saveTheme,
+   shadeOf,
+   toggledTheme,
+   type Shade,
+} from "./theme";
 import { Agents } from "./views/Agents";
 import { Briefs } from "./views/Briefs";
 import { Days } from "./views/Days";
@@ -20,12 +28,6 @@ const SWITCH: { views: Route["view"][]; label: string; to: string }[] = [
    { views: ["tasks", "task"], label: "Tasks", to: href.tasks() },
    { views: ["days"], label: "Days", to: href.days() },
    { views: ["agents"], label: "Agents", to: href.agents },
-];
-
-const THEMES: { choice: ThemeChoice; label: string }[] = [
-   { choice: "system", label: "System" },
-   { choice: "light", label: "Light" },
-   { choice: "dark", label: "Dark" },
 ];
 
 export function App() {
@@ -64,7 +66,7 @@ export function App() {
                      </a>
                   ))}
                </nav>
-               <ThemeSwitch />
+               <ThemeToggle />
                {route.view !== "today" && today.data && <Agenda today={today.data} />}
             </header>
             {today.data && today.data.unsignedDays.length > 0 && (
@@ -94,26 +96,54 @@ export function App() {
    );
 }
 
-function ThemeSwitch() {
+function ThemeToggle() {
    const [theme, setTheme] = useState(readTheme);
-   const choose = (choice: ThemeChoice) => {
-      setTheme(choice);
-      saveTheme(choice);
-      applyTheme(choice);
+   const system = useSystemShade();
+   const target = shadeOf(theme, system) === "dark" ? "light" : "dark";
+   const toggle = () => {
+      const next = toggledTheme(theme, system);
+      setTheme(next);
+      saveTheme(next);
+      applyTheme(next);
    };
    return (
-      <div className="seg theme-switch" role="group" aria-label="Theme">
-         {THEMES.map((item) => (
-            <button
-               key={item.choice}
-               type="button"
-               aria-pressed={theme === item.choice}
-               onClick={() => choose(item.choice)}
-            >
-               {item.label}
-            </button>
-         ))}
-      </div>
+      <button
+         type="button"
+         className="theme-toggle"
+         aria-label={`Switch to ${target} theme`}
+         title={`Switch to ${target} theme`}
+         onClick={toggle}
+      >
+         {target === "dark" ? <MoonIcon /> : <SunIcon />}
+      </button>
+   );
+}
+
+function useSystemShade(): Shade {
+   const query = useMemo(() => window.matchMedia(darkQuery), []);
+   const [dark, setDark] = useState(query.matches);
+   useEffect(() => {
+      const onChange = () => setDark(query.matches);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+   }, [query]);
+   return dark ? "dark" : "light";
+}
+
+function MoonIcon() {
+   return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+         <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+      </svg>
+   );
+}
+
+function SunIcon() {
+   return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+         <circle cx="12" cy="12" r="4" />
+         <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+      </svg>
    );
 }
 

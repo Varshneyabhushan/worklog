@@ -38,6 +38,33 @@ body {
    margin-left: auto;
 }
 
+.theme-toggle {
+   display: grid;
+   place-items: center;
+   width: 30px;
+   height: 30px;
+   padding: 0;
+   border-color: transparent;
+   background: none;
+   color: var(--ink-soft);
+}
+
+.theme-toggle:hover {
+   color: var(--ink);
+   background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+   border-color: transparent;
+}
+
+.theme-toggle svg {
+   width: 16px;
+   height: 16px;
+   fill: none;
+   stroke: currentColor;
+   stroke-width: 2;
+   stroke-linecap: round;
+   stroke-linejoin: round;
+}
+
 .agenda {
    flex-basis: 100%;
    display: flex;
