@@ -15,7 +15,7 @@ import {
 } from "../../shared/types";
 import { useAction } from "../actions";
 import { agentSummary, completeMention, mentionAt, mentionMatches, mentionRef } from "../agents";
-import { api, type TaskPatch } from "../api";
+import { api, errorText, type TaskPatch } from "../api";
 import { timeline } from "../history";
 import { href } from "../router";
 import { useRunGuard } from "../useRunGuard";
@@ -56,11 +56,11 @@ export function TaskPage({ id }: { id: string }) {
    const { guard, dialog: runDialog } = useRunGuard();
 
    if (detail.isPending) return <p className="muted">Loading {id}…</p>;
-   if (detail.isError) return <p className="muted">{detail.error.message}</p>;
+   if (detail.isError) return <p className="muted">{errorText(detail.error)}</p>;
 
    const { task, updates, subTasks } = detail.data;
    const timeZone = today.data?.timeZone;
-   const save = (patch: TaskPatch) => act(() => api.editTask(task.id, patch));
+   const save = (patch: TaskPatch) => act(() => api.editTask(task.id, patch), "Saved");
    const ref = chip(task);
 
    return (
@@ -77,24 +77,31 @@ export function TaskPage({ id }: { id: string }) {
                )}
             </p>
             <EditableTitle task={task} onSave={(title) => save({ title })} />
-            <div className="row wrap">
-               {ACTIONS[task.status].map((action) => (
-                  <button
-                     key={action.to}
-                     className={action.to === "done" ? "primary" : undefined}
-                     onClick={() => perform(task, action.to)}
-                  >
-                     {action.label}
-                  </button>
-               ))}
+            <div className="row wrap task-actions">
+               {ACTIONS[task.status]
+                  .filter((action) => action.to !== "dropped")
+                  .map((action) => (
+                     <button
+                        key={action.to}
+                        className={action.to === "done" ? "primary" : undefined}
+                        onClick={() => perform(task, action.to)}
+                     >
+                        {action.label}
+                     </button>
+                  ))}
                {task.isInReview && task.lastRunAgent && (
                   <button onClick={() => reply(task, task.lastRunAgent!)}>
                      Reply to {task.lastRunAgent.name}
                   </button>
                )}
-               <button onClick={() => act(() => api.undo(task.id), "Undone")}>
+               <button className="quiet" onClick={() => act(() => api.undo(task.id), "Undone")}>
                   Undo last change
                </button>
+               {ACTIONS[task.status].some((action) => action.to === "dropped") && (
+                  <button className="danger" onClick={() => perform(task, "dropped")}>
+                     Drop
+                  </button>
+               )}
             </div>
          </header>
 
@@ -127,7 +134,19 @@ export function TaskPage({ id }: { id: string }) {
          </div>
 
          <section className="task-history">
-            <h2>History and updates</h2>
+            <h2>
+               History and updates{" "}
+               <button
+                  className="quiet"
+                  onClick={() =>
+                     document
+                        .querySelector(".timeline > li:last-child")
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                  }
+               >
+                  Jump to latest
+               </button>
+            </h2>
             <ol className="timeline">
                {timeline(task.events, updates).map((entry, index) => (
                   <li key={index} className={entry.kind}>
@@ -150,7 +169,9 @@ export function TaskPage({ id }: { id: string }) {
                         <span className="muted">{entry.text}</span>
                      ) : (
                         <div className={entry.update.kind}>
-                           <Markdown text={entry.update.body} />
+                           <Clamped>
+                              <Markdown text={entry.update.body} />
+                           </Clamped>
                            {entry.update.kind === "comment" && (
                               <span className="pill">comment</span>
                            )}
@@ -217,6 +238,28 @@ export function TaskPage({ id }: { id: string }) {
          {dialog}
          {runDialog}
       </article>
+   );
+}
+
+function Clamped({ children }: { children: ReactNode }) {
+   const box = useRef<HTMLDivElement>(null);
+   const [open, setOpen] = useState(false);
+   const [long, setLong] = useState(false);
+   useLayoutEffect(() => {
+      const el = box.current;
+      if (el && !open) setLong(el.scrollHeight > el.clientHeight + 4);
+   }, [children, open]);
+   return (
+      <>
+         <div ref={box} className={open ? undefined : "clamped"}>
+            {children}
+         </div>
+         {long && (
+            <button className="quiet" onClick={() => setOpen(!open)}>
+               {open ? "Show less" : "Show more"}
+            </button>
+         )}
+      </>
    );
 }
 

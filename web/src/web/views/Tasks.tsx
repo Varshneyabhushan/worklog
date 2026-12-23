@@ -1,15 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { actorKey } from "../../shared/actors";
-import { STATUS_LABELS } from "../../shared/format";
-import { STATUSES, type TaskStatus } from "../../shared/types";
-import { api } from "../api";
+import { api, errorText } from "../api";
 import { href, type TaskLayout } from "../router";
-import { filterTasks, readLayout, saveLayout } from "../taskFilter";
+import {
+   filterTasks,
+   LIST_STATUS_LABELS,
+   LIST_STATUSES,
+   readLayout,
+   saveLayout,
+   type ListStatus,
+} from "../taskFilter";
 import { Board } from "./Board";
 import { List } from "./List";
 
-const OPEN: TaskStatus[] = ["backlog", "picked", "in_review"];
+const OPEN: ListStatus[] = ["backlog", "picked", "waiting", "in_review"];
 const LAYOUTS: { layout: TaskLayout; label: string }[] = [
    { layout: "board", label: "Board" },
    { layout: "list", label: "List" },
@@ -17,7 +22,7 @@ const LAYOUTS: { layout: TaskLayout; label: string }[] = [
 
 export function Tasks({ layout: requested }: { layout: TaskLayout | null }) {
    const layout = requested ?? readLayout();
-   const [statuses, setStatuses] = useState<TaskStatus[]>(OPEN);
+   const [statuses, setStatuses] = useState<ListStatus[]>(OPEN);
    const [tag, setTag] = useState("");
    const [assignee, setAssignee] = useState("");
    const [query, setQuery] = useState("");
@@ -45,7 +50,7 @@ export function Tasks({ layout: requested }: { layout: TaskLayout | null }) {
    };
    const notes = hits.data?.filter((hit) => hit.kind === "note") ?? [];
 
-   const toggle = (status: TaskStatus) =>
+   const toggle = (status: ListStatus) =>
       setStatuses((current) =>
          current.includes(status) ? current.filter((s) => s !== status) : [...current, status],
       );
@@ -66,19 +71,24 @@ export function Tasks({ layout: requested }: { layout: TaskLayout | null }) {
             />
             {layout === "list" && (
                <div className="tasks-statuses" role="group" aria-label="Statuses">
-                  {STATUSES.map((status) => (
+                  {LIST_STATUSES.map((status) => (
                      <label key={status}>
                         <input
                            type="checkbox"
                            checked={statuses.includes(status)}
                            onChange={() => toggle(status)}
                         />
-                        {STATUS_LABELS[status]}
+                        {LIST_STATUS_LABELS[status]}
                      </label>
                   ))}
                </div>
             )}
-            <select value={tag} onChange={(event) => setTag(event.target.value)} aria-label="Tag">
+            <select
+               className="tasks-tag"
+               value={tag}
+               onChange={(event) => setTag(event.target.value)}
+               aria-label="Tag"
+            >
                <option value="">Any tag</option>
                {tags.map((name) => (
                   <option key={name}>{name}</option>
@@ -113,7 +123,7 @@ export function Tasks({ layout: requested }: { layout: TaskLayout | null }) {
          {tasks.isPending || today.isPending ? (
             <p className="muted">Loading tasks…</p>
          ) : tasks.isError ? (
-            <p className="muted">Could not load tasks: {tasks.error.message}</p>
+            <p className="muted">Could not load tasks. {errorText(tasks.error)}</p>
          ) : layout === "board" ? (
             <Board
                tasks={filterTasks(

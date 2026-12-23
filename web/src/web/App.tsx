@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { actorKey, AgentColors } from "../shared/actors";
 import { longDay, shortDate } from "../shared/format";
 import { Agenda } from "./Agenda";
-import { api } from "./api";
+import { api, errorText } from "./api";
 import { useLiveChanges } from "./live";
 import { href, useRoute, type Route } from "./router";
 import {
@@ -85,7 +85,7 @@ export function App() {
             )}
             {today.isError && (
                <p className="banner" role="alert">
-                  The worklog service is not answering: {today.error.message}
+                  {errorText(today.error)}
                </p>
             )}
             <main>

@@ -1,6 +1,6 @@
 import type {
-   Brief,
    Agent,
+   Brief,
    Day,
    DayView,
    LiveRun,
@@ -21,18 +21,31 @@ export class ApiError extends Error {
    }
 }
 
+export function errorText(error: unknown): string {
+   const text = error instanceof Error ? error.message : String(error);
+   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
    const res = await fetch(path, {
       method,
       headers: body === undefined ? undefined : { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+   }).catch(() => {
+      throw new ApiError(
+         "UNREACHABLE",
+         "the worklog service is not answering; check that it is running",
+      );
    });
    const json = (await res.json().catch(() => null)) as {
       data?: T;
       error?: { code: string; message: string };
    } | null;
    if (!res.ok || json === null) {
-      throw new ApiError(json?.error?.code ?? "HTTP_ERROR", json?.error?.message ?? res.statusText);
+      throw new ApiError(
+         json?.error?.code ?? "HTTP_ERROR",
+         json?.error?.message ?? `the service failed with ${res.status} ${res.statusText}`,
+      );
    }
    return json.data as T;
 }

@@ -33,6 +33,14 @@ describe("filterTasks", () => {
       ]);
    });
 
+   it("treats a waiting task as Waiting, not Picked", () => {
+      const waiting = task("W-4", { status: "picked", isWaiting: true });
+      expect(filterTasks([waiting], { ...none, statuses: ["picked"] }, true)).toEqual([]);
+      expect(ids(filterTasks([waiting], { ...none, statuses: ["waiting"] }, true))).toEqual([
+         "W-4",
+      ]);
+   });
+
    it("ignores statuses on the board", () => {
       const filter = { ...none, statuses: ["done" as const] };
       expect(ids(filterTasks(tasks, filter, false))).toEqual(["W-1", "W-2", "W-3"]);

@@ -1,7 +1,7 @@
-import { STATUS_LABELS } from "../../shared/format";
 import { Pills } from "../../shared/TaskCard";
 import type { Task } from "../../shared/types";
 import { href } from "../router";
+import { LIST_STATUS_LABELS, listStatus } from "../taskFilter";
 import { asTree } from "../taskTree";
 
 export function List({ tasks, today }: { tasks: Task[]; today: string }) {
@@ -30,8 +30,8 @@ export function List({ tasks, today }: { tasks: Task[]; today: string }) {
                      <div>
                         <Pills task={task} today={today} now={now} />
                      </div>
-                     <span className={`tasks-status ${task.status}`}>
-                        {STATUS_LABELS[task.status]}
+                     <span className={`tasks-status ${listStatus(task)}`}>
+                        {LIST_STATUS_LABELS[listStatus(task)]}
                      </span>
                   </li>
                ))}

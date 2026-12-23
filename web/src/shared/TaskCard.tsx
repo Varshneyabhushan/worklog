@@ -88,7 +88,7 @@ export function Pills({
    if (task.isWaiting) {
       pills.push(
          <span key="wait" className="pill wait" title={task.blockedOn ?? undefined}>
-            ⌛ {task.waitingSince && <b>{age(task.waitingSince, now)}</b>} {task.blockedOn}
+            {task.waitingSince && <b>{age(task.waitingSince, now)}</b>} {task.blockedOn}
          </span>,
       );
    }

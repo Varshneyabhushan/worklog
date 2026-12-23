@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { STATUS_LABELS } from "../shared/format";
 import type { Actor, Task, TaskStatus } from "../shared/types";
 import { useAction } from "./actions";
 import { api } from "./api";
@@ -18,7 +19,11 @@ export function useTaskMoves() {
       if (move.kind === "refused") {
          void act(() => Promise.reject(new Error(move.reason)));
       } else if (move.kind === "move") {
-         void act(() => api.move(task.id, move.to));
+         void act(
+            () => api.move(task.id, move.to),
+            `${task.id} moved to ${STATUS_LABELS[move.to].toLowerCase()}`,
+            () => api.undo(task.id),
+         );
       } else if (move.kind === "review" && move.decision === "done") {
          void act(() => api.review(task.id, "done"), `${task.id} done`);
       } else if (move.kind === "review") {

@@ -1,3 +1,7 @@
+html {
+   scrollbar-gutter: stable;
+}
+
 body {
    margin: 0;
    background: var(--paper);
@@ -200,6 +204,30 @@ h2 {
    font-size: var(--fs-meta);
 }
 
+button.danger {
+   color: var(--danger);
+}
+
+.task-actions .danger {
+   margin-left: auto;
+}
+
+.notice {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+}
+
+.notice button {
+   border: 0;
+   background: none;
+   color: inherit;
+   font-weight: 600;
+   text-decoration: underline;
+   padding: 0;
+}
+
 button.quiet {
    border: none;
    background: none;
@@ -324,6 +352,10 @@ button.quiet {
    flex: 1 1 18rem;
 }
 
+.tasks-tag {
+   width: 10rem;
+}
+
 .tasks-statuses {
    display: flex;
    flex-wrap: wrap;
@@ -354,7 +386,7 @@ button.quiet {
 .tasks-rows li {
    --row-pad: 8px;
    display: grid;
-   grid-template-columns: 56px minmax(0, 1fr) auto 90px;
+   grid-template-columns: 56px minmax(0, 1fr) fit-content(40%) 90px;
    gap: 12px;
    align-items: center;
    padding: var(--row-pad) 12px;
@@ -423,7 +455,11 @@ button.quiet {
 }
 
 .tasks-status.picked::before {
-   background: var(--ink-soft);
+   background: var(--accent);
+}
+
+.tasks-status.waiting::before {
+   background: var(--wait);
 }
 
 .tasks-status.in_review::before {
@@ -634,6 +670,12 @@ button.quiet {
    display: block;
 }
 
+.clamped {
+   max-height: 16rem;
+   overflow: hidden;
+   mask-image: linear-gradient(to bottom, black 75%, transparent);
+}
+
 .timeline .markdown p:first-child {
    margin-top: 0;
 }
@@ -784,7 +826,7 @@ dialog::backdrop {
    }
 
    .task-page {
-      grid-template-areas: "head" "fields" "body" "history";
+      grid-template-areas: "head" "body" "fields" "history";
    }
 
    .day-list {
@@ -1326,6 +1368,10 @@ dialog::backdrop {
    flex-wrap: wrap;
    gap: 6px;
    align-items: center;
+}
+
+.assignee select {
+   flex: 1;
 }
 
 /* Brief */
